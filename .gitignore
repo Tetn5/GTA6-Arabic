@@ -1,0 +1,5 @@
+# Release binaries (upload these in GitHub Releases, not in git commits)
+*.bin
+*.zip
+release/
+arabic_paths.cfg
