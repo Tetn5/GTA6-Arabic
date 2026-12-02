@@ -61,19 +61,53 @@ if ((Test-Path $modRs) -and (Test-Path $dstorageRs) -and (Test-Path $runRs)) {
         $patchedRust = $true
     }
 
-    $dsTxt = Get-Content -Raw -Path $dstorageRs
+    $dsTxt = (Get-Content -Raw -Path $dstorageRs) -replace "`r`n", "`n"
     if ($dsTxt -notmatch 'super::arabic::maybe_patch_stream') {
         Copy-Item $dstorageRs ($dstorageRs + ".bak") -Force
+        $nl = "`n"
         $newTxt = $dsTxt.Replace(
-            "        let size = request.source_size as usize;`r`n        return into_destination(request, size, |out| read_into(request, out).map(|()| size))",
-            "        let size = request.source_size as usize;`r`n        let is_data_rpf = is_request_data_rpf(request);`r`n        return into_destination(request, size, |out| {`r`n            read_into(request, out)?;`r`n            super::arabic::maybe_patch_stream(is_data_rpf, request.offset, out);`r`n            Ok(size)`r`n        })"
+            "        let size = request.source_size as usize;${nl}        return into_destination(request, size, |out| read_into(request, out).map(|()| size))",
+            "        let size = request.source_size as usize;${nl}        let is_data_rpf = is_request_data_rpf(request);${nl}        return into_destination(request, size, |out| {${nl}            read_into(request, out)?;${nl}            super::arabic::maybe_patch_stream(is_data_rpf, request.offset, out);${nl}            Ok(size)${nl}        })"
         )
-        $oldBlock = "    into_destination(request, size, |out| match tables {`r`n        Some(tables) => {`r`n            let _unpacking = leonida_gpu::timeline::span(`"streaming: unpacking BCPack`");`r`n            bcpack_dump(bc, &source, out.len());`r`n            bcpack::decode(bc, &source, out, tables)`r`n                .map(|()| out.len())`r`n                .map_err(|e| fail(INVALID_DATA, &e.to_string()))`r`n        }`r`n        None => {`r`n            let _inflating = leonida_gpu::timeline::span(`"streaming: inflating`");`r`n            inflate(&source, out).map_err(|hr| fail(hr, `"zlib`"))`r`n        }`r`n    })?;"
-        $newBlock = "    let is_data_rpf = is_request_data_rpf(request);`r`n    into_destination(request, size, |out| {`r`n        let written = match tables {`r`n            Some(tables) => {`r`n                let _unpacking = leonida_gpu::timeline::span(`"streaming: unpacking BCPack`");`r`n                bcpack_dump(bc, &source, out.len());`r`n                bcpack::decode(bc, &source, out, tables)`r`n                    .map(|()| out.len())`r`n                    .map_err(|e| fail(INVALID_DATA, &e.to_string()))?`r`n            }`r`n            None => {`r`n                let _inflating = leonida_gpu::timeline::span(`"streaming: inflating`");`r`n                inflate(&source, out).map_err(|hr| fail(hr, `"zlib`"))?`r`n            }`r`n        };`r`n        super::arabic::maybe_patch_stream(is_data_rpf, request.offset, &mut out[..written]);`r`n        Ok(written)`r`n    })?;"
+        $oldBlock = @(
+            "    into_destination(request, size, |out| match tables {",
+            "        Some(tables) => {",
+            "            let _unpacking = leonida_gpu::timeline::span(`"streaming: unpacking BCPack`");",
+            "            bcpack_dump(bc, &source, out.len());",
+            "            bcpack::decode(bc, &source, out, tables)",
+            "                .map(|()| out.len())",
+            "                .map_err(|e| fail(INVALID_DATA, &e.to_string()))",
+            "        }",
+            "        None => {",
+            "            let _inflating = leonida_gpu::timeline::span(`"streaming: inflating`");",
+            "            inflate(&source, out).map_err(|hr| fail(hr, `"zlib`"))",
+            "        }",
+            "    })?;"
+        ) -join $nl
+        $newBlock = @(
+            "    let is_data_rpf = is_request_data_rpf(request);",
+            "    into_destination(request, size, |out| {",
+            "        let written = match tables {",
+            "            Some(tables) => {",
+            "                let _unpacking = leonida_gpu::timeline::span(`"streaming: unpacking BCPack`");",
+            "                bcpack_dump(bc, &source, out.len());",
+            "                bcpack::decode(bc, &source, out, tables)",
+            "                    .map(|()| out.len())",
+            "                    .map_err(|e| fail(INVALID_DATA, &e.to_string()))?",
+            "            }",
+            "            None => {",
+            "                let _inflating = leonida_gpu::timeline::span(`"streaming: inflating`");",
+            "                inflate(&source, out).map_err(|hr| fail(hr, `"zlib`"))?",
+            "            }",
+            "        };",
+            "        super::arabic::maybe_patch_stream(is_data_rpf, request.offset, &mut out[..written]);",
+            "        Ok(written)",
+            "    })?;"
+        ) -join $nl
         $newTxt = $newTxt.Replace($oldBlock, $newBlock)
         if ($newTxt -notmatch 'fn is_request_data_rpf') {
-            $helper = "`r`nfn is_request_data_rpf(request: &Request) -> bool {`r`n    if (request.options & MEMORY_SOURCE) != 0 || request.source.is_null() {`r`n        return false;`r`n    }`r`n    let file = unsafe { &*request.source.cast::<Instance<File>>() };`r`n    file.state.name.to_ascii_lowercase().ends_with(`"data.rpf`")`r`n}`r`n"
-            $newTxt = $newTxt.Replace("/// Inflates a zlib stream", $helper + "`r`n/// Inflates a zlib stream")
+            $helper = "${nl}fn is_request_data_rpf(request: &Request) -> bool {${nl}    if (request.options & MEMORY_SOURCE) != 0 || request.source.is_null() {${nl}        return false;${nl}    }${nl}    let file = unsafe { &*request.source.cast::<Instance<File>>() };${nl}    file.state.name.to_ascii_lowercase().ends_with(`"data.rpf`")${nl}}${nl}"
+            $newTxt = $newTxt.Replace("/// Inflates a zlib stream", $helper + "${nl}/// Inflates a zlib stream")
         }
         if ($newTxt -ne $dsTxt -and $newTxt -match 'super::arabic::maybe_patch_stream') {
             Set-Content -Path $dstorageRs -Value $newTxt -NoNewline
@@ -84,17 +118,20 @@ if ((Test-Path $modRs) -and (Test-Path $dstorageRs) -and (Test-Path $runRs)) {
         }
     }
 
-    $runTxt = Get-Content -Raw -Path $runRs
+    $runTxt = (Get-Content -Raw -Path $runRs) -replace "`r`n", "`n"
     if ($runTxt -notmatch 'leonida_hle::modules::arabic::init_from_env') {
         Copy-Item $runRs ($runRs + ".bak") -Force
+        $nl = "`n"
         $newRunTxt = $runTxt.Replace(
-            "    if !execute {`r`n        println!(`"not executing (pass --execute to start the title)`");`r`n        return Ok(());`r`n    }`r`n    leonida_loader::report_crashes();",
-            "    if !execute {`r`n        println!(`"not executing (pass --execute to start the title)`");`r`n        return Ok(());`r`n    }`r`n    leonida_hle::modules::arabic::init_from_env();`r`n    unsafe {`r`n        leonida_hle::modules::arabic::install_text_hooks(`r`n            &hash,`r`n            image.base(),`r`n            image.info().size_of_image as usize,`r`n        );`r`n    }`r`n    leonida_loader::report_crashes();"
+            "    if !execute {${nl}        println!(`"not executing (pass --execute to start the title)`");${nl}        return Ok(());${nl}    }${nl}    leonida_loader::report_crashes();",
+            "    if !execute {${nl}        println!(`"not executing (pass --execute to start the title)`");${nl}        return Ok(());${nl}    }${nl}    leonida_hle::modules::arabic::init_from_env();${nl}    unsafe {${nl}        leonida_hle::modules::arabic::install_text_hooks(${nl}            &hash,${nl}            image.base(),${nl}            image.info().size_of_image as usize,${nl}        );${nl}    }${nl}    leonida_loader::report_crashes();"
         )
-        $newRunTxt = $newRunTxt.Replace(
-            "    println!(`"title exited with {code}`");",
-            "    leonida_hle::modules::arabic::flush_report(`"title_exited`");`r`n    println!(`"title exited with {code}`");"
-        )
+        if ($newRunTxt -notmatch 'flush_report') {
+            $newRunTxt = $newRunTxt.Replace(
+                "    println!(`"title exited with {code}`");",
+                "    leonida_hle::modules::arabic::flush_report(`"title_exited`");${nl}    println!(`"title exited with {code}`");"
+            )
+        }
         if ($newRunTxt -ne $runTxt -and $newRunTxt -match 'leonida_hle::modules::arabic::init_from_env') {
             Set-Content -Path $runRs -Value $newRunTxt -NoNewline
             Write-Host "[PATCH] Patched run.rs for Arabic text hooks" -ForegroundColor Green
