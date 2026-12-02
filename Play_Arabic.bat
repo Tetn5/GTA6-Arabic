@@ -66,15 +66,21 @@ if not defined PORT_TYPE (
     goto ask_port
 )
 echo [OK] Port detected: !PORT_TYPE!
-if exist "!PORT_DIR!\d3d12\crates\leonida-hle\src\modules\mod.rs" if not exist "!PORT_DIR!\d3d12\crates\leonida-hle\src\modules\arabic.rs" (
-    if exist "%~dp0tools\patch_port.ps1" (
-        echo.
-        echo [!] This Mandy/Leonida port does not have Arabic support enabled yet.
-        set "AUTO_PATCH="
-        set /p "AUTO_PATCH=Enable Arabic support automatically now? [Y/N] (Default=Y): "
-        if not defined AUTO_PATCH set "AUTO_PATCH=Y"
-        if /i "!AUTO_PATCH!"=="Y" (
-            powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\patch_port.ps1" -PortDir "!PORT_DIR!" -ToolsDir "%~dp0tools"
+if exist "!PORT_DIR!\d3d12\crates\leonida-hle\src\modules\mod.rs" (
+    set "NEED_ARABIC_PATCH=0"
+    if not exist "!PORT_DIR!\d3d12\crates\leonida-hle\src\modules\arabic.rs" set "NEED_ARABIC_PATCH=1"
+    findstr /c:"arabic::init_from_env" "!PORT_DIR!\d3d12\apps\leonida\src\run.rs" >nul 2>&1 || set "NEED_ARABIC_PATCH=1"
+    findstr /c:"arabic::maybe_patch_stream" "!PORT_DIR!\d3d12\crates\leonida-hle\src\modules\dstorage.rs" >nul 2>&1 || set "NEED_ARABIC_PATCH=1"
+    if "!NEED_ARABIC_PATCH!"=="1" (
+        if exist "%~dp0tools\patch_port.ps1" (
+            echo.
+            echo [!] This Mandy/Leonida port does not have Arabic hooks enabled ^(or was updated^).
+            set "AUTO_PATCH="
+            set /p "AUTO_PATCH=Enable Arabic support automatically now? [Y/N] (Default=Y): "
+            if not defined AUTO_PATCH set "AUTO_PATCH=Y"
+            if /i "!AUTO_PATCH!"=="Y" (
+                powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\patch_port.ps1" -PortDir "!PORT_DIR!" -ToolsDir "%~dp0tools"
+            )
         )
     )
 )
