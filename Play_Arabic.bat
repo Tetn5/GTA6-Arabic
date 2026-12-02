@@ -48,8 +48,8 @@ if not defined PORT_DIR (
 
 :ask_port
 if not defined PORT_DIR (
-    echo [Step 1/3] Select your Port folder (VIctory, Kelvaroq, Mandy, or Leonida)...
-    call :pick_folder "Step 1/3: Select your GTA VI Port folder (VIctory / Kelvaroq / Mandy)" PORT_DIR
+    echo [Step 1/3] Select your Port folder in the popup window...
+    call :pick_folder "Step 1/3: Select your GTA VI Port folder" PORT_DIR
 )
 if not defined PORT_DIR (
     set /p "PORT_DIR=Or paste Port folder path here: "
@@ -70,7 +70,7 @@ echo.
 
 :ask_game
 if not defined GAME_DIR (
-    echo [Step 2/3] Select your GTA VI Game folder (containing game_scarlett_master.exe)...
+    echo [Step 2/3] Select your GTA VI Game folder in the popup window...
     call :pick_folder "Step 2/3: Select your GTA VI Game folder" GAME_DIR
 )
 if not defined GAME_DIR (
@@ -239,13 +239,17 @@ goto port_tools
 :tool_check
 echo.
 echo [INFO] Checking port: "!PORT_DIR!"
-powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$p = '!PORT_DIR!';" ^
-  "$launchers = @('Play-VIctory.cmd','target\release\kelvaroq.exe','kelvaroq.exe','scripts\play-d3d12.ps1','scripts\play-foxhound.ps1','scripts\play.ps1','target\release\victory.exe','Launcher.bat');" ^
-  "$found = $launchers | Where-Object { Test-Path (Join-Path $p $_) };" ^
-  "if ($found) { Write-Host ('[OK] Detected launcher(s): ' + ($found -join ', ')) -ForegroundColor Green } else { Write-Host '[WARN] No standard launcher detected.' -ForegroundColor Yellow };" ^
-  "$hookHits = Get-ChildItem -Path $p -Recurse -Include '*.rs','*.ps1','*.cmd','*.exe' -ErrorAction SilentlyContinue | Select-Object -First 250 | Select-String -Pattern 'VICTORY_ARABIC_PACK' -SimpleMatch -ErrorAction SilentlyContinue | Select-Object -First 5;" ^
-  "if ($hookHits) { Write-Host '[OK] Arabic runtime hook detected in this port!' -ForegroundColor Green } else { Write-Host '[WARN] Arabic runtime hook not found in this port. Use VIctory or Kelvaroq for full Arabic support.' -ForegroundColor Yellow }"
+set "TMP_PS1=%TEMP%\gta6_ar_check.ps1"
+(
+    echo param^($p^)
+    echo $launchers = @^('Play-VIctory.cmd','target\release\kelvaroq.exe','kelvaroq.exe','scripts\play-d3d12.ps1','scripts\play-foxhound.ps1','scripts\play.ps1','target\release\victory.exe','Launcher.bat'^)
+    echo $found = $launchers ^| Where-Object { Test-Path ^(Join-Path $p $_^) }
+    echo if ^($found^) { Write-Host ^('[OK] Detected launcher^(s^): ' + ^($found -join ', '^)^) -ForegroundColor Green } else { Write-Host '[WARN] No standard launcher detected.' -ForegroundColor Yellow }
+    echo $hookHits = Get-ChildItem -Path $p -Recurse -Include '*.rs','*.ps1','*.cmd','*.exe' -ErrorAction SilentlyContinue ^| Select-Object -First 250 ^| Select-String -Pattern 'VICTORY_ARABIC_PACK' -SimpleMatch -ErrorAction SilentlyContinue ^| Select-Object -First 5
+    echo if ^($hookHits^) { Write-Host '[OK] Arabic runtime hook detected in this port!' -ForegroundColor Green } else { Write-Host '[WARN] Arabic runtime hook not found in this port.' -ForegroundColor Yellow }
+) > "%TMP_PS1%"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%TMP_PS1%" "!PORT_DIR!"
+del /q "%TMP_PS1%" >nul 2>nul
 echo.
 pause
 goto port_tools
@@ -253,29 +257,33 @@ goto port_tools
 :tool_patch
 echo.
 echo [INFO] Checking and optimizing Port scripts in "!PORT_DIR!"...
-powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$p = '!PORT_DIR!';" ^
-  "$targets = @('scripts\play.ps1','scripts\play-foxhound.ps1','scripts\play-d3d12.ps1','d3d12\scripts\play-nvidia.ps1');" ^
-  "$vars = @('VICTORY_ARABIC_PACK','VICTORY_ARABIC_FONT','VICTORY_ARABIC_MODE','VICTORY_ARABIC_REPORT','VICTORY_ARABIC_INCLUDE_XX');" ^
-  "$changed = 0;" ^
-  "foreach ($rel in $targets) {" ^
-  "  $f = Join-Path $p $rel;" ^
-  "  if (-not (Test-Path $f)) { continue };" ^
-  "  $txt = Get-Content -Raw -Path $f;" ^
-  "  if ($txt -match '\$paths\s*=\s*''VICTORY_' -and $txt -notmatch 'VICTORY_ARABIC_PACK') {" ^
-  "    Copy-Item $f ($f + '.bak') -Force;" ^
-  "    $add = ($vars | ForEach-Object { \"'$_'\" }) -join ', ';" ^
-  "    $newTxt = [regex]::Replace($txt, '(\$paths\s*=\s*[^\r\n]+)', ('$1, ' + $add), 1);" ^
-  "    Set-Content -Path $f -Value $newTxt -NoNewline;" ^
-  "    Write-Host ('[FIXED] Updated: ' + $rel + ' (backup saved as .bak)') -ForegroundColor Green;" ^
-  "    $changed++;" ^
-  "  } elseif ($txt -match 'VICTORY_ARABIC_PACK') {" ^
-  "    Write-Host ('[OK] Already compatible: ' + $rel) -ForegroundColor Cyan;" ^
-  "  } else {" ^
-  "    Write-Host ('[OK] No restrictions found in: ' + $rel) -ForegroundColor Gray;" ^
-  "  }" ^
-  "};" ^
-  "if ($changed -eq 0) { Write-Host '[INFO] All scripts are already up to date.' }"
+set "TMP_PS1=%TEMP%\gta6_ar_patch.ps1"
+(
+    echo param^($p^)
+    echo $targets = @^('scripts\play.ps1','scripts\play-foxhound.ps1','scripts\play-d3d12.ps1','d3d12\scripts\play-nvidia.ps1'^)
+    echo $vars = @^('VICTORY_ARABIC_PACK','VICTORY_ARABIC_FONT','VICTORY_ARABIC_MODE','VICTORY_ARABIC_REPORT','VICTORY_ARABIC_INCLUDE_XX'^)
+    echo $changed = 0
+    echo foreach ^($rel in $targets^) {
+    echo   $f = Join-Path $p $rel
+    echo   if ^(-not ^(Test-Path $f^)^) { continue }
+    echo   $txt = Get-Content -Raw -Path $f
+    echo   if ^($txt -match '\$paths\s*=\s*''VICTORY_' -and $txt -notmatch 'VICTORY_ARABIC_PACK'^) {
+    echo     Copy-Item $f ^($f + '.bak'^) -Force
+    echo     $add = ^($vars ^| ForEach-Object { "'$_'" }^) -join ', '
+    echo     $newTxt = [regex]::Replace^($txt, '^(\$paths\s*=\s*[^\r\n]+^)', ^('$1, ' + $add^), 1^)
+    echo     Set-Content -Path $f -Value $newTxt -NoNewline
+    echo     Write-Host ^('[FIXED] Updated: ' + $rel + ' ^(backup saved as .bak^)'^) -ForegroundColor Green
+    echo     $changed++
+    echo   } elseif ^($txt -match 'VICTORY_ARABIC_PACK'^) {
+    echo     Write-Host ^('[OK] Already compatible: ' + $rel^) -ForegroundColor Cyan
+    echo   } else {
+    echo     Write-Host ^('[OK] No restrictions found in: ' + $rel^) -ForegroundColor Gray
+    echo   }
+    echo }
+    echo if ^($changed -eq 0^) { Write-Host '[INFO] All scripts are already up to date.' }
+) > "%TMP_PS1%"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%TMP_PS1%" "!PORT_DIR!"
+del /q "%TMP_PS1%" >nul 2>nul
 echo.
 pause
 goto port_tools
@@ -342,9 +350,19 @@ goto ask_port
 
 :pick_folder
 set "%~2="
-for /f "usebackq delims=" %%I in (`powershell -NoProfile -STA -Command "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = '%~1'; $d.ShowNewFolderButton = $false; if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.SelectedPath }"`) do (
+set "TMP_PICK=%TEMP%\gta6_ar_pick.ps1"
+(
+    echo param^($desc^)
+    echo Add-Type -AssemblyName System.Windows.Forms
+    echo $d = New-Object System.Windows.Forms.FolderBrowserDialog
+    echo $d.Description = $desc
+    echo $d.ShowNewFolderButton = $false
+    echo if ^($d.ShowDialog^(^) -eq [System.Windows.Forms.DialogResult]::OK^) { Write-Output $d.SelectedPath }
+) > "%TMP_PICK%"
+for /f "usebackq delims=" %%I in (`powershell -NoProfile -STA -ExecutionPolicy Bypass -File "%TMP_PICK%" "%~1"`) do (
     set "%~2=%%I"
 )
+del /q "%TMP_PICK%" >nul 2>nul
 exit /b 0
 
 :detect_port
