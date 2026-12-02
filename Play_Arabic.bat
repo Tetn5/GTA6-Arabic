@@ -43,10 +43,11 @@ if not defined PORT_DIR (
 if not defined PORT_DIR (
     set /p "PORT_DIR=Enter your Port folder path (VIctory / Kelvaroq): "
 )
-set "PORT_DIR=%PORT_DIR:"=%"
-if not exist "%PORT_DIR%\Play-VIctory.cmd" if not exist "%PORT_DIR%\target\release\kelvaroq.exe" (
+if not defined PORT_DIR goto ask_port
+set "PORT_DIR=!PORT_DIR:"=!"
+if not exist "!PORT_DIR!\Play-VIctory.cmd" if not exist "!PORT_DIR!\target\release\kelvaroq.exe" (
     echo [ERROR] Could not find Play-VIctory.cmd or target\release\kelvaroq.exe in:
-    echo   "%PORT_DIR%"
+    echo   "!PORT_DIR!"
     set "PORT_DIR="
     goto ask_port
 )
@@ -55,9 +56,10 @@ if not exist "%PORT_DIR%\Play-VIctory.cmd" if not exist "%PORT_DIR%\target\relea
 if not defined GAME_DIR (
     set /p "GAME_DIR=Enter your GTA VI game folder path: "
 )
-set "GAME_DIR=%GAME_DIR:"=%"
-if not exist "%GAME_DIR%" (
-    echo [ERROR] Game folder does not exist: "%GAME_DIR%"
+if not defined GAME_DIR goto ask_game
+set "GAME_DIR=!GAME_DIR:"=!"
+if not exist "!GAME_DIR!" (
+    echo [ERROR] Game folder does not exist: "!GAME_DIR!"
     set "GAME_DIR="
     goto ask_game
 )
@@ -96,37 +98,37 @@ set "FONT_CHOICE="
 set /p "FONT_CHOICE=Enter choice [1-4, P] (Default=1): "
 if not defined FONT_CHOICE set "FONT_CHOICE=1"
 
-if /i "%FONT_CHOICE%"=="P" (
+if /i "!FONT_CHOICE!"=="P" (
     call :open_preview
     goto ask_font
 )
-if "%FONT_CHOICE%"=="1" set "FONT_ID=ibm_plex"
-if "%FONT_CHOICE%"=="2" set "FONT_ID=thmanyah_sans"
-if "%FONT_CHOICE%"=="3" set "FONT_ID=thmanyah_serif"
-if "%FONT_CHOICE%"=="4" set "FONT_ID=tahoma"
+if "!FONT_CHOICE!"=="1" set "FONT_ID=ibm_plex"
+if "!FONT_CHOICE!"=="2" set "FONT_ID=thmanyah_sans"
+if "!FONT_CHOICE!"=="3" set "FONT_ID=thmanyah_serif"
+if "!FONT_CHOICE!"=="4" set "FONT_ID=tahoma"
 
 if not defined FONT_ID (
-    echo [ERROR] Invalid choice "%FONT_CHOICE%". Please enter 1, 2, 3, 4, or P.
+    echo [ERROR] Invalid choice "!FONT_CHOICE!". Please enter 1, 2, 3, 4, or P.
     goto ask_font
 )
 
 call :resolve_font
 if not defined FONT_PATH (
-    echo [ERROR] Font file not found for "%FONT_ID%".
+    echo [ERROR] Font file not found for "!FONT_ID!".
     set "FONT_ID="
     goto ask_font
 )
 
 :save_cfg
 (
-    echo PORT_DIR=%PORT_DIR%
-    echo GAME_DIR=%GAME_DIR%
-    echo FONT_ID=%FONT_ID%
+    echo PORT_DIR=!PORT_DIR!
+    echo GAME_DIR=!GAME_DIR!
+    echo FONT_ID=!FONT_ID!
 ) > "%CFG_PATH%"
 
-set "VICTORY_GAME_DIR=%GAME_DIR%"
+set "VICTORY_GAME_DIR=!GAME_DIR!"
 set "VICTORY_ARABIC_PACK=%PACK_PATH%"
-set "VICTORY_ARABIC_FONT=%FONT_PATH%"
+set "VICTORY_ARABIC_FONT=!FONT_PATH!"
 set "VICTORY_ARABIC_MODE=hook"
 
 echo.
@@ -136,11 +138,11 @@ echo [INFO] Font : !FONT_LABEL! ("%VICTORY_ARABIC_FONT%")
 echo [INFO] Game : "%VICTORY_GAME_DIR%"
 echo.
 
-cd /d "%PORT_DIR%"
-if exist "%PORT_DIR%\target\release\kelvaroq.exe" (
-    "%PORT_DIR%\target\release\kelvaroq.exe" play "%GAME_DIR%\game_scarlett_master.exe"
+cd /d "!PORT_DIR!"
+if exist "!PORT_DIR!\target\release\kelvaroq.exe" (
+    "!PORT_DIR!\target\release\kelvaroq.exe" play "!GAME_DIR!\game_scarlett_master.exe"
 ) else (
-    call "%PORT_DIR%\Play-VIctory.cmd" pareto-residency
+    call "!PORT_DIR!\Play-VIctory.cmd" pareto-residency
 )
 
 echo.
@@ -159,20 +161,20 @@ exit /b 0
 :resolve_font
 set "FONT_PATH="
 set "FONT_LABEL="
-if /i "%FONT_ID%"=="ibm_plex" (
+if /i "!FONT_ID!"=="ibm_plex" (
     if exist "%FONTS_DIR%\ar_font_ibm_plex.bin" set "FONT_PATH=%FONTS_DIR%\ar_font_ibm_plex.bin"
     if not defined FONT_PATH if exist "%DEFAULT_FONT_PATH%" set "FONT_PATH=%DEFAULT_FONT_PATH%"
     set "FONT_LABEL=IBM Plex Arabic"
 )
-if /i "%FONT_ID%"=="thmanyah_sans" (
+if /i "!FONT_ID!"=="thmanyah_sans" (
     if exist "%FONTS_DIR%\ar_font_thmanyah_sans.bin" set "FONT_PATH=%FONTS_DIR%\ar_font_thmanyah_sans.bin"
     set "FONT_LABEL=Thmanyah Sans"
 )
-if /i "%FONT_ID%"=="thmanyah_serif" (
+if /i "!FONT_ID!"=="thmanyah_serif" (
     if exist "%FONTS_DIR%\ar_font_thmanyah_serif.bin" set "FONT_PATH=%FONTS_DIR%\ar_font_thmanyah_serif.bin"
     set "FONT_LABEL=Thmanyah Serif"
 )
-if /i "%FONT_ID%"=="tahoma" (
+if /i "!FONT_ID!"=="tahoma" (
     if exist "%FONTS_DIR%\ar_font_tahoma.bin" set "FONT_PATH=%FONTS_DIR%\ar_font_tahoma.bin"
     set "FONT_LABEL=Tahoma"
 )
