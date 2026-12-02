@@ -37,16 +37,21 @@ if exist "%CFG_PATH%" (
 if not defined PORT_DIR (
     if exist "%~dp0Play-VIctory.cmd" set "PORT_DIR=%~dp0"
     if exist "%~dp0target\release\kelvaroq.exe" set "PORT_DIR=%~dp0"
+    if exist "%~dp0scripts\play-d3d12.ps1" set "PORT_DIR=%~dp0"
 )
 
 :ask_port
 if not defined PORT_DIR (
-    set /p "PORT_DIR=Enter your Port folder path (VIctory / Kelvaroq): "
+    set /p "PORT_DIR=Enter your Port folder path (VIctory / Kelvaroq / Mandy): "
 )
 if not defined PORT_DIR goto ask_port
 set "PORT_DIR=!PORT_DIR:"=!"
-if not exist "!PORT_DIR!\Play-VIctory.cmd" if not exist "!PORT_DIR!\target\release\kelvaroq.exe" (
-    echo [ERROR] Could not find Play-VIctory.cmd or target\release\kelvaroq.exe in:
+set "PORT_FOUND="
+if exist "!PORT_DIR!\Play-VIctory.cmd" set "PORT_FOUND=1"
+if exist "!PORT_DIR!\target\release\kelvaroq.exe" set "PORT_FOUND=1"
+if exist "!PORT_DIR!\scripts\play-d3d12.ps1" set "PORT_FOUND=1"
+if not defined PORT_FOUND (
+    echo [ERROR] Could not find Play-VIctory.cmd, target\release\kelvaroq.exe, or scripts\play-d3d12.ps1 in:
     echo   "!PORT_DIR!"
     set "PORT_DIR="
     goto ask_port
@@ -141,6 +146,8 @@ echo.
 cd /d "!PORT_DIR!"
 if exist "!PORT_DIR!\target\release\kelvaroq.exe" (
     "!PORT_DIR!\target\release\kelvaroq.exe" play "!GAME_DIR!\game_scarlett_master.exe"
+) else if exist "!PORT_DIR!\scripts\play-d3d12.ps1" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "!PORT_DIR!\scripts\play-d3d12.ps1" -Game "!GAME_DIR!"
 ) else (
     call "!PORT_DIR!\Play-VIctory.cmd" pareto-residency
 )
