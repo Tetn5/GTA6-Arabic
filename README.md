@@ -11,8 +11,9 @@
 ## ✨ المميزات
 - تغطية شاملة للنصوص (الواجهة، القوائم، وحوارات القصة).
 - **اختيار خط الترجمة:** يتيح لك السكربت الاختيار بين **4 خطوط عربية** مدمجة مع معاينة شكل كل خط قبل التشغيل.
-- **تثبيت وتشغيل آمن 100%:** ملفات بيانات صافية + سكربتات `.bat` مفتوحة المصدر بدون أي ملفات `.exe` أو `.dll` خارجية (لا يسبب مشاكل مع برامج الحماية).
-- **متوافق مع جميع البورتات المعروفة:** (`VIctory`، `Kelvaroq`، `Mandy / Leonida`، `Foxhound`) مع أدوات مدمجة داخل `Play_Arabic.bat` (`[T]`) لفحص وتهيئة البورتات.
+- **تثبيت وتشغيل آمن 100%:** ملفات بيانات صافية + سكربت `.bat` مفتوح المصدر بدون أي ملفات `.exe` أو `.dll` خارجية (لا يسبب مشاكل مع برامج الحماية).
+- **متوافق مع جميع البورتات المعروفة:** (`VIctory`، `Kelvaroq`، `Mandy / Leonida`، `Foxhound`) مع فحص وتهيئة تلقائية للبورتات.
+- **تشغيل ذكي للكاش (Shader Cache):** يتحقق السكربت تلقائياً من وجود الشادرز المترجمة مسبقاً في الكاش ويتخطى إعادة ترجمتها في المرات القادمة لتسريع الدخول للعبة.
 - **تعديل مباشر بدون المساس بملفات اللعبة الأصلية (`.rpf`):** يتم تحميل التعريب أثناء التشغيل فقط.
 
 ---
@@ -32,19 +33,37 @@
 
 ---
 
-## 📥 طريقة التركيب والتشغيل
+## 📥 خطوات التركيب والتشغيل (دليل المستخدم)
 
-1. حمّل آخر إصدار من قسم **[Releases](https://github.com/Tetn5/GTA6-Arabic/releases/latest)** (ملف `GTA6-Arabic-*.zip`).
-2. فك الضغط عن الملف في أي مجلد على جهازك.
-3. تأكد من وجود الملفات التالية في نفس المجلد:
-   - `ar_strings_packed.bin`
-   - مجلد `fonts\` (يحتوي على حزم الخطوط)
-   - `font_preview.png`
+### الخطوة 1: التحميل وفك الضغط
+1. حمّل آخر إصدار من قسم **[Releases](https://github.com/Tetn5/GTA6-Arabic/releases/latest)** (ملف `GTA6-Arabic-v0.1.zip`).
+2. **مهم:** فك الضغط عن **جميع** الملفات في مجلد واحد على جهازك (لا تشغّل السكربت من داخل برنامج الضغط مباشرة).
+3. تأكد من وجود الملفات الأساسية داخل المجلد:
    - `Play_Arabic.bat`
-4. شغّل **`Play_Arabic.bat`** (دبل كليك):
-   - في أول مرة فقط، سيطلب منك مسار **مجلد البورت** (مثل `VIctory` أو `Kelvaroq`) ومسار **مجلد اللعبة**، ثم اختيار **خط الترجمة** (`1-4` أو `P` لمعاينة الخطوط)، وسيحفظ اختيارك تلقائياً للمرات القادمة.
-   - في أي تشغيل لاحق، اضغط **Enter** للتشغيل مباشرة أو **F** لتغيير الخط.
-   - إذا طلع تنبيه من Windows SmartScreen، اضغط **More info** ← **Run anyway**.
+   - `ar_strings_packed.bin`
+   - مجلد `fonts\`
+   - مجلد `tools\`
+   - `font_preview.png`
+
+### الخطوة 2: التشغيل والإعداد لأول مرة
+اضغط دبل كليك على **`Play_Arabic.bat`** واتبع الخطوات البسيطة:
+1. **اختيار مجلد البورت (`Step 1/3`):** ستفتح نافذة ويندوز لاختيار مجلد البورت الذي تستخدمه (`VIctory` أو `Kelvaroq` أو `Mandy / Leonida`).
+   - *ملاحظة:* إذا كان بورت `Mandy / Leonida` لا يحتوي على دعم التعريب بعد، سيسألك السكربت تفعيله تلقائياً — اضغط `Y` (أو `Enter`).
+2. **اختيار مجلد اللعبة (`Step 2/3`):** ستفتح نافذة لاختيار مجلد لعبة GTA VI (الذي يحتوي على `game_scarlett_master.exe`).
+3. **اختيار الخط (`Step 3/3`):** اكتب رقم الخط المطلوب (`1` إلى `4`) ثم اضغط `Enter`.
+   - يمكنك كتابة **`P`** لفتح صورة معاينة الخطوط ومشاهدتها قبل الاختيار.
+
+### الخطوة 3: التشغيل في المرات القادمة
+يحفظ السكربت مجلداتك وخطك المفضل تلقائياً:
+- اضغط **`Enter`** فقط لتشتغل اللعبة بالتعريب فوراً!
+- أو اكتب **`F`** لتغيير الخط، **`P`** لمعاينة الخطوط، **`S`** لفتح الإعدادات وأدوات البورت.
+
+---
+
+## 💡 توجيهات ونصائح مهمة
+- **ترجمة الشادرز (Shader Cache):** في أول تشغيل فقط قد ينتظر البورت ترجمة الشادرز وحفظها في الكاش؛ في جميع المرات التالية يكتشف `Play_Arabic.bat` وجود الكاش تلقائياً ويتجاوز إعادة الترجمة لتدخل اللعبة بسرعة.
+- **رسالة Windows SmartScreen:** إذا ظهرت نافذة حماية من ويندوز عند تشغيل `.bat`، اضغط **More info** ← **Run anyway**.
+- **تغيير مجلد البورت أو اللعبة لاحقاً:** شغّل `Play_Arabic.bat` ← اكتب **`S`** ← اختر **`[5] Change saved Port / Game folders`**.
 
 ---
 
@@ -55,11 +74,14 @@
 
 ---
 
-## English Summary
-Unofficial Arabic localization pack for **GTA VI** on PC, featuring shaped RTL Arabic text and **4 selectable Arabic font patches**.
+## English Guide
+Unofficial Arabic localization pack for **GTA VI** on PC, featuring shaped RTL Arabic text, **4 selectable Arabic font patches**, automatic port setup, and smart shader-cache detection.
 
-1. Download the latest `.zip` from **[Releases](https://github.com/Tetn5/GTA6-Arabic/releases/latest)**.
-2. Extract all files (`ar_strings_packed.bin`, `fonts/`, `font_preview.png`, and `Play_Arabic.bat`) into one folder.
-3. Run `Play_Arabic.bat`, provide your Port and Game folders, preview/select your preferred Arabic font (`1–4` or `P`), and play.
+1. Download and extract **`GTA6-Arabic-v0.1.zip`** into one folder.
+2. Double-click **`Play_Arabic.bat`**:
+   - **Step 1/3:** Pick your Port folder (`VIctory`, `Kelvaroq`, `Mandy/Leonida`, `Foxhound`) in the popup dialog.
+   - **Step 2/3:** Pick your GTA VI Game folder in the popup dialog.
+   - **Step 3/3:** Choose a font (`1–4`), press `P` to preview fonts, or `S` for Port Tools.
+3. On future launches, just press **Enter** to play (it automatically skips shader precompilation when a compiled shader cache is already present).
 
 Created by **Tetn_5** — X: [@Tetn_5](https://x.com/Tetn_5) | GitHub: [Tetn5](https://github.com/Tetn5)

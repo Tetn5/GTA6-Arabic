@@ -204,8 +204,21 @@ if /i "!PORT_TYPE!"=="Kelvaroq" (
 ) else if /i "!PORT_TYPE!"=="Foxhound (PS1)" (
     powershell -NoProfile -ExecutionPolicy Bypass -File "!PORT_DIR!\scripts\play-foxhound.ps1" -Game "!GAME_DIR!"
 ) else if /i "!PORT_TYPE!"=="Mandy/Leonida (D3D12)" (
-    powershell -NoProfile -ExecutionPolicy Bypass -File "!PORT_DIR!\scripts\play-d3d12.ps1" -Game "!GAME_DIR!"
+    set "EXTRA_D3D12_ARGS="
+    call :has_shader_cache "%LOCALAPPDATA%\Leonida\d3d12\cache-2\shaders"
+    if "!SHADER_CACHED!"=="1" (
+        echo [INFO] Shader cache detected - skipping shader precompile!
+        set "EXTRA_D3D12_ARGS=-NoPrecompile"
+    ) else (
+        echo [INFO] First launch: compiling shaders into cache ^(future launches will skip this^)...
+    )
+    powershell -NoProfile -ExecutionPolicy Bypass -File "!PORT_DIR!\scripts\play-d3d12.ps1" -Game "!GAME_DIR!" !EXTRA_D3D12_ARGS!
 ) else if /i "!PORT_TYPE!"=="Leonida/VIctory (PS1)" (
+    call :has_shader_cache "%LOCALAPPDATA%\VIctory\cache\shaders"
+    if "!SHADER_CACHED!"=="1" (
+        echo [INFO] Shader cache detected - using existing cache!
+        set "VICTORY_PRELOAD=0"
+    )
     powershell -NoProfile -ExecutionPolicy Bypass -File "!PORT_DIR!\scripts\play.ps1" -Game "!GAME_DIR!"
 ) else if /i "!PORT_TYPE!"=="VIctory (EXE)" (
     if exist "!PORT_DIR!\target\release\victory.exe" (
@@ -353,6 +366,15 @@ for /f "usebackq delims=" %%I in (`powershell -NoProfile -STA -ExecutionPolicy B
     set "%~2=%%I"
 )
 del /q "%TMP_PICK%" >nul 2>nul
+exit /b 0
+
+:has_shader_cache
+set "SHADER_CACHED=0"
+if not exist "%~1" exit /b 0
+for /f "delims=" %%C in ('dir /b "%~1" 2^>nul') do (
+    set "SHADER_CACHED=1"
+    exit /b 0
+)
 exit /b 0
 
 :detect_port
