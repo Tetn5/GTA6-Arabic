@@ -10,14 +10,14 @@ set "PREVIEW_PATH=%~dp0font_preview.png"
 set "CFG_PATH=%~dp0arabic_paths.cfg"
 
 echo ==================================================
-echo   GTA VI Arabic Localization Launcher - by Tetn_5
+echo   GTA VI Arabic Localization - by Tetn_5
 echo   X: @Tetn_5   ^|   GitHub: github.com/Tetn5
 echo ==================================================
 echo.
 
 if not exist "%PACK_PATH%" (
-    echo [ERROR] Missing ar_strings_packed.bin in this folder!
-    echo Make sure you extracted all files from the release .zip.
+    echo [ERROR] Missing ar_strings_packed.bin!
+    echo Please extract ALL files from the .zip into one folder first.
     pause
     exit /b 1
 )
@@ -48,38 +48,62 @@ if not defined PORT_DIR (
 
 :ask_port
 if not defined PORT_DIR (
-    set /p "PORT_DIR=Enter your Port folder path (VIctory / Kelvaroq / Mandy / Leonida): "
+    echo [Step 1/3] Select your Port folder (VIctory, Kelvaroq, Mandy, or Leonida)...
+    call :pick_folder "Step 1/3: Select your GTA VI Port folder (VIctory / Kelvaroq / Mandy)" PORT_DIR
+)
+if not defined PORT_DIR (
+    set /p "PORT_DIR=Or paste Port folder path here: "
 )
 if not defined PORT_DIR goto ask_port
 set "PORT_DIR=!PORT_DIR:"=!"
 call :detect_port
 if not defined PORT_TYPE (
-    echo [ERROR] No supported Port launcher found in:
+    echo [ERROR] This folder does not look like a GTA VI Port:
     echo   "!PORT_DIR!"
-    echo Supported: VIctory, Kelvaroq, Mandy/Leonida, Foxhound.
+    echo Please select the folder containing Play-VIctory.cmd, kelvaroq.exe, or Launcher.bat.
+    echo.
     set "PORT_DIR="
     goto ask_port
 )
+echo [OK] Port detected: !PORT_TYPE!
+echo.
 
 :ask_game
 if not defined GAME_DIR (
-    set /p "GAME_DIR=Enter your GTA VI game folder path: "
+    echo [Step 2/3] Select your GTA VI Game folder (containing game_scarlett_master.exe)...
+    call :pick_folder "Step 2/3: Select your GTA VI Game folder" GAME_DIR
+)
+if not defined GAME_DIR (
+    set /p "GAME_DIR=Or paste GTA VI Game folder path here: "
 )
 if not defined GAME_DIR goto ask_game
 set "GAME_DIR=!GAME_DIR:"=!"
 if not exist "!GAME_DIR!" (
-    echo [ERROR] Game folder does not exist: "!GAME_DIR!"
+    echo [ERROR] Folder does not exist: "!GAME_DIR!"
     set "GAME_DIR="
     goto ask_game
 )
+if not exist "!GAME_DIR!\game_scarlett_master.exe" if not exist "!GAME_DIR!\data.rpf" (
+    echo [WARN] Could not find game_scarlett_master.exe or data.rpf in:
+    echo   "!GAME_DIR!"
+    set "USE_ANYWAY="
+    set /p "USE_ANYWAY=Use this folder anyway? [Y/N] (Default=N): "
+    if /i not "!USE_ANYWAY!"=="Y" (
+        set "GAME_DIR="
+        goto ask_game
+    )
+)
+echo [OK] Game folder set!
+echo.
 
 if defined FONT_ID (
     call :resolve_font
     if defined FONT_PATH (
-        echo [INFO] Port        : !PORT_TYPE!
-        echo [INFO] Current Font: !FONT_LABEL!
+        echo   Port : !PORT_TYPE!
+        echo   Font : !FONT_LABEL!
+        echo.
         set "LAUNCH_OPT="
-        set /p "LAUNCH_OPT=Press [Enter] to launch, [F] change font, [P] preview, [T] port tools: "
+        set /p "LAUNCH_OPT=Press [Enter] to PLAY, or [F] Change Font / [P] Preview / [S] Settings: "
         if /i "!LAUNCH_OPT!"=="P" (
             call :open_preview
             set "FONT_ID="
@@ -89,7 +113,7 @@ if defined FONT_ID (
             set "FONT_ID="
             goto ask_font
         )
-        if /i "!LAUNCH_OPT!"=="T" (
+        if /i "!LAUNCH_OPT!"=="S" (
             goto port_tools
         )
         goto save_cfg
@@ -100,23 +124,24 @@ if defined FONT_ID (
 :ask_font
 echo.
 echo --------------------------------------------------
-echo   Select Arabic Font:
-echo     [1] IBM Plex Arabic  (Default - Modern UI)
-echo     [2] Thmanyah Sans    (Clean Geometric)
-echo     [3] Thmanyah Serif   (Classic Editorial)
-echo     [4] Tahoma           (Compact Classic)
-echo     [P] Open Font Preview Image (font_preview.png)
-echo     [T] Port Compatibility ^& Tools
+echo   [Step 3/3] Choose Your Arabic Font:
+echo     [1] IBM Plex Arabic  (Default - Clear ^& Modern)
+echo     [2] Thmanyah Sans    (Clean ^& Smooth)
+echo     [3] Thmanyah Serif   (Classic Movie Style)
+echo     [4] Tahoma           (Classic Game Font)
+echo.
+echo     [P] Preview Fonts Image (See how each font looks)
+echo     [S] Settings ^& Port Tools
 echo --------------------------------------------------
 set "FONT_CHOICE="
-set /p "FONT_CHOICE=Enter choice [1-4, P, T] (Default=1): "
+set /p "FONT_CHOICE=Enter choice [1-4, P, S] (Press Enter for 1): "
 if not defined FONT_CHOICE set "FONT_CHOICE=1"
 
 if /i "!FONT_CHOICE!"=="P" (
     call :open_preview
     goto ask_font
 )
-if /i "!FONT_CHOICE!"=="T" (
+if /i "!FONT_CHOICE!"=="S" (
     goto port_tools
 )
 if "!FONT_CHOICE!"=="1" set "FONT_ID=ibm_plex"
@@ -125,7 +150,7 @@ if "!FONT_CHOICE!"=="3" set "FONT_ID=thmanyah_serif"
 if "!FONT_CHOICE!"=="4" set "FONT_ID=tahoma"
 
 if not defined FONT_ID (
-    echo [ERROR] Invalid choice "!FONT_CHOICE!". Please enter 1, 2, 3, 4, P, or T.
+    echo [ERROR] Invalid choice "!FONT_CHOICE!". Please enter 1, 2, 3, 4, P, or S.
     goto ask_font
 )
 
@@ -149,11 +174,10 @@ set "VICTORY_ARABIC_FONT=!FONT_PATH!"
 set "VICTORY_ARABIC_MODE=hook"
 
 echo.
-echo [INFO] Launching with Arabic localization...
+echo [INFO] Starting GTA VI with Arabic localization...
 echo [INFO] Port : !PORT_TYPE!
-echo [INFO] Pack : "%VICTORY_ARABIC_PACK%"
-echo [INFO] Font : !FONT_LABEL! ("%VICTORY_ARABIC_FONT%")
-echo [INFO] Game : "%VICTORY_GAME_DIR%"
+echo [INFO] Font : !FONT_LABEL!
+echo [INFO] Game : "!VICTORY_GAME_DIR!"
 echo.
 
 cd /d "!PORT_DIR!"
@@ -188,16 +212,16 @@ exit /b 0
 :port_tools
 cls
 echo ==================================================
-echo   GTA VI Arabic - Port Compatibility ^& Tools
+echo   GTA VI Arabic - Settings ^& Port Tools
 echo ==================================================
 echo   Current Port: !PORT_DIR! (!PORT_TYPE!)
 echo.
-echo   [1] Check port compatibility (VICTORY_ARABIC_PACK)
-echo   [2] Patch port PS1 scripts to forward VICTORY_ARABIC_*
-echo   [3] Create direct .cmd launcher inside port folder
+echo   [1] Check if this Port supports Arabic
+echo   [2] Fix/Optimize Port scripts for Arabic
+echo   [3] Create a direct shortcut inside Port folder
 echo   [4] Verify localization ^& font files
-echo   [5] Reset saved paths (arabic_paths.cfg)
-echo   [0] Back to launcher
+echo   [5] Change saved Port / Game folders
+echo   [0] Back
 echo.
 set "TOOL_CH="
 set /p "TOOL_CH=Choose an option [0-5]: "
@@ -221,14 +245,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$found = $launchers | Where-Object { Test-Path (Join-Path $p $_) };" ^
   "if ($found) { Write-Host ('[OK] Detected launcher(s): ' + ($found -join ', ')) -ForegroundColor Green } else { Write-Host '[WARN] No standard launcher detected.' -ForegroundColor Yellow };" ^
   "$hookHits = Get-ChildItem -Path $p -Recurse -Include '*.rs','*.ps1','*.cmd','*.exe' -ErrorAction SilentlyContinue | Select-Object -First 250 | Select-String -Pattern 'VICTORY_ARABIC_PACK' -SimpleMatch -ErrorAction SilentlyContinue | Select-Object -First 5;" ^
-  "if ($hookHits) { Write-Host '[OK] Arabic runtime hook (VICTORY_ARABIC_PACK) detected in port!' -ForegroundColor Green; $hookHits | ForEach-Object { Write-Host ('     -> ' + $_.Path) } } else { Write-Host '[WARN] VICTORY_ARABIC_PACK not found in port files. This port may need an Arabic-enabled runtime build.' -ForegroundColor Yellow }"
+  "if ($hookHits) { Write-Host '[OK] Arabic runtime hook detected in this port!' -ForegroundColor Green } else { Write-Host '[WARN] Arabic runtime hook not found in this port. Use VIctory or Kelvaroq for full Arabic support.' -ForegroundColor Yellow }"
 echo.
 pause
 goto port_tools
 
 :tool_patch
 echo.
-echo [INFO] Scanning PowerShell launchers in "!PORT_DIR!"...
+echo [INFO] Checking and optimizing Port scripts in "!PORT_DIR!"...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$p = '!PORT_DIR!';" ^
   "$targets = @('scripts\play.ps1','scripts\play-foxhound.ps1','scripts\play-d3d12.ps1','d3d12\scripts\play-nvidia.ps1');" ^
@@ -243,15 +267,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "    $add = ($vars | ForEach-Object { \"'$_'\" }) -join ', ';" ^
   "    $newTxt = [regex]::Replace($txt, '(\$paths\s*=\s*[^\r\n]+)', ('$1, ' + $add), 1);" ^
   "    Set-Content -Path $f -Value $newTxt -NoNewline;" ^
-  "    Write-Host ('[PATCHED] Added VICTORY_ARABIC_* forwarding to: ' + $rel + ' (backup: .bak)') -ForegroundColor Green;" ^
+  "    Write-Host ('[FIXED] Updated: ' + $rel + ' (backup saved as .bak)') -ForegroundColor Green;" ^
   "    $changed++;" ^
   "  } elseif ($txt -match 'VICTORY_ARABIC_PACK') {" ^
-  "    Write-Host ('[OK] Already forwards VICTORY_ARABIC_*: ' + $rel) -ForegroundColor Cyan;" ^
+  "    Write-Host ('[OK] Already compatible: ' + $rel) -ForegroundColor Cyan;" ^
   "  } else {" ^
-  "    Write-Host ('[OK] No env whitelist restriction found in: ' + $rel) -ForegroundColor Gray;" ^
+  "    Write-Host ('[OK] No restrictions found in: ' + $rel) -ForegroundColor Gray;" ^
   "  }" ^
   "};" ^
-  "if ($changed -eq 0) { Write-Host '[INFO] No scripts needed patching.' }"
+  "if ($changed -eq 0) { Write-Host '[INFO] All scripts are already up to date.' }"
 echo.
 pause
 goto port_tools
@@ -278,7 +302,7 @@ set "DIRECT_CMD=!PORT_DIR!\Play_GTA6_Arabic_Direct.cmd"
     echo echo [INFO] Environment variables set. Launch your port executable now.
     echo pause
 ) > "!DIRECT_CMD!"
-echo [OK] Created: "!DIRECT_CMD!"
+echo [OK] Created shortcut script: "!DIRECT_CMD!"
 echo.
 pause
 goto port_tools
@@ -308,21 +332,20 @@ goto port_tools
 
 :tool_reset
 echo.
-if exist "%CFG_PATH%" (
-    del /q "%CFG_PATH%"
-    set "PORT_DIR="
-    set "GAME_DIR="
-    set "FONT_ID="
-    echo [OK] Deleted saved config: "%CFG_PATH%"
-    echo [INFO] Restarting setup...
-    pause
-    goto ask_port
-) else (
-    echo [INFO] No saved config found.
-)
+if exist "%CFG_PATH%" del /q "%CFG_PATH%"
+set "PORT_DIR="
+set "GAME_DIR="
+set "FONT_ID="
+echo [OK] Saved folders cleared. Restarting setup...
 echo.
-pause
-goto port_tools
+goto ask_port
+
+:pick_folder
+set "%~2="
+for /f "usebackq delims=" %%I in (`powershell -NoProfile -STA -Command "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = '%~1'; $d.ShowNewFolderButton = $false; if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.SelectedPath }"`) do (
+    set "%~2=%%I"
+)
+exit /b 0
 
 :detect_port
 set "PORT_TYPE="
