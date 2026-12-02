@@ -66,6 +66,18 @@ if not defined PORT_TYPE (
     goto ask_port
 )
 echo [OK] Port detected: !PORT_TYPE!
+if exist "!PORT_DIR!\d3d12\crates\leonida-hle\src\modules\mod.rs" if not exist "!PORT_DIR!\d3d12\crates\leonida-hle\src\modules\arabic.rs" (
+    if exist "%~dp0tools\patch_port.ps1" (
+        echo.
+        echo [!] This Mandy/Leonida port does not have Arabic support enabled yet.
+        set "AUTO_PATCH="
+        set /p "AUTO_PATCH=Enable Arabic support automatically now? [Y/N] (Default=Y): "
+        if not defined AUTO_PATCH set "AUTO_PATCH=Y"
+        if /i "!AUTO_PATCH!"=="Y" (
+            powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\patch_port.ps1" -PortDir "!PORT_DIR!" -ToolsDir "%~dp0tools"
+        )
+    )
+)
 echo.
 
 :ask_game
@@ -256,34 +268,12 @@ goto port_tools
 
 :tool_patch
 echo.
-echo [INFO] Checking and optimizing Port scripts in "!PORT_DIR!"...
-set "TMP_PS1=%TEMP%\gta6_ar_patch.ps1"
-(
-    echo param^($p^)
-    echo $targets = @^('scripts\play.ps1','scripts\play-foxhound.ps1','scripts\play-d3d12.ps1','d3d12\scripts\play-nvidia.ps1'^)
-    echo $vars = @^('VICTORY_ARABIC_PACK','VICTORY_ARABIC_FONT','VICTORY_ARABIC_MODE','VICTORY_ARABIC_REPORT','VICTORY_ARABIC_INCLUDE_XX'^)
-    echo $changed = 0
-    echo foreach ^($rel in $targets^) {
-    echo   $f = Join-Path $p $rel
-    echo   if ^(-not ^(Test-Path $f^)^) { continue }
-    echo   $txt = Get-Content -Raw -Path $f
-    echo   if ^($txt -match '\$paths\s*=\s*''VICTORY_' -and $txt -notmatch 'VICTORY_ARABIC_PACK'^) {
-    echo     Copy-Item $f ^($f + '.bak'^) -Force
-    echo     $add = ^($vars ^| ForEach-Object { "'$_'" }^) -join ', '
-    echo     $newTxt = [regex]::Replace^($txt, '^(\$paths\s*=\s*[^\r\n]+^)', ^('$1, ' + $add^), 1^)
-    echo     Set-Content -Path $f -Value $newTxt -NoNewline
-    echo     Write-Host ^('[FIXED] Updated: ' + $rel + ' ^(backup saved as .bak^)'^) -ForegroundColor Green
-    echo     $changed++
-    echo   } elseif ^($txt -match 'VICTORY_ARABIC_PACK'^) {
-    echo     Write-Host ^('[OK] Already compatible: ' + $rel^) -ForegroundColor Cyan
-    echo   } else {
-    echo     Write-Host ^('[OK] No restrictions found in: ' + $rel^) -ForegroundColor Gray
-    echo   }
-    echo }
-    echo if ^($changed -eq 0^) { Write-Host '[INFO] All scripts are already up to date.' }
-) > "%TMP_PS1%"
-powershell -NoProfile -ExecutionPolicy Bypass -File "%TMP_PS1%" "!PORT_DIR!"
-del /q "%TMP_PS1%" >nul 2>nul
+echo [INFO] Checking and optimizing Port in "!PORT_DIR!"...
+if exist "%~dp0tools\patch_port.ps1" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\patch_port.ps1" -PortDir "!PORT_DIR!" -ToolsDir "%~dp0tools"
+) else (
+    echo [WARN] tools\patch_port.ps1 not found.
+)
 echo.
 pause
 goto port_tools
