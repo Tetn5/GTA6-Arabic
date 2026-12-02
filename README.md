@@ -22,12 +22,12 @@
 
 ![معاينة خطوط تعريب GTA VI](assets/font_preview.png)
 
-| الرقم | اسم الخط | الملف | الوصف |
-| :---: | :--- | :--- | :--- |
-| **1** | **IBM Plex Arabic** *(الافتراضي)* | `fonts/ar_font_ibm_plex.bin` | واضح وعصري — ممتاز للقوائم والحوارات الطويلة |
-| **2** | **Thmanyah Sans** *(خط ثمانية)* | `fonts/ar_font_thmanyah_sans.bin` | هندسي أنيق — قراءة مريحة وسلسة |
-| **3** | **Thmanyah Serif** *(ثمانية سيريف)* | `fonts/ar_font_thmanyah_serif.bin` | طابع كلاسيكي مميز — مناسب للترجمة السينمائية |
-| **4** | **Tahoma** *(تاهوما الكلاسيكي)* | `fonts/ar_font_tahoma.bin` | مضغوط وحاد — شبيه بخطوط الألعاب الكلاسيكية |
+| الرقم | اسم الخط | الملف |
+| :---: | :--- | :--- |
+| **1** | **IBM Plex Arabic** *(الافتراضي)* | `fonts/ar_font_ibm_plex.bin` |
+| **2** | **Thmanyah Sans** *(خط ثمانية)* | `fonts/ar_font_thmanyah_sans.bin` |
+| **3** | **Thmanyah Serif** *(ثمانية سيريف)* | `fonts/ar_font_thmanyah_serif.bin` |
+| **4** | **Tahoma** *(تاهوما الكلاسيكي)* | `fonts/ar_font_tahoma.bin` |
 
 ---
 
