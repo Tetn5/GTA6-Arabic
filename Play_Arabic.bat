@@ -7,6 +7,7 @@ set "PACK_PATH=%~dp0ar_strings_packed.bin"
 set "FONTS_DIR=%~dp0fonts"
 set "DEFAULT_FONT_PATH=%~dp0ar_font_patch.bin"
 set "PREVIEW_PATH=%~dp0font_preview.png"
+set "TOOLS_PATH=%~dp0Port_Tools.bat"
 set "CFG_PATH=%~dp0arabic_paths.cfg"
 
 echo ==================================================
@@ -37,22 +38,26 @@ if exist "%CFG_PATH%" (
 if not defined PORT_DIR (
     if exist "%~dp0Play-VIctory.cmd" set "PORT_DIR=%~dp0"
     if exist "%~dp0target\release\kelvaroq.exe" set "PORT_DIR=%~dp0"
+    if exist "%~dp0kelvaroq.exe" set "PORT_DIR=%~dp0"
+    if exist "%~dp0target\release\victory.exe" set "PORT_DIR=%~dp0"
+    if exist "%~dp0victory.exe" set "PORT_DIR=%~dp0"
     if exist "%~dp0scripts\play-d3d12.ps1" set "PORT_DIR=%~dp0"
+    if exist "%~dp0scripts\play-foxhound.ps1" set "PORT_DIR=%~dp0"
+    if exist "%~dp0scripts\play.ps1" set "PORT_DIR=%~dp0"
+    if exist "%~dp0Launcher.bat" set "PORT_DIR=%~dp0"
 )
 
 :ask_port
 if not defined PORT_DIR (
-    set /p "PORT_DIR=Enter your Port folder path (VIctory / Kelvaroq / Mandy): "
+    set /p "PORT_DIR=Enter your Port folder path (VIctory / Kelvaroq / Mandy / Leonida): "
 )
 if not defined PORT_DIR goto ask_port
 set "PORT_DIR=!PORT_DIR:"=!"
-set "PORT_FOUND="
-if exist "!PORT_DIR!\Play-VIctory.cmd" set "PORT_FOUND=1"
-if exist "!PORT_DIR!\target\release\kelvaroq.exe" set "PORT_FOUND=1"
-if exist "!PORT_DIR!\scripts\play-d3d12.ps1" set "PORT_FOUND=1"
-if not defined PORT_FOUND (
-    echo [ERROR] Could not find Play-VIctory.cmd, target\release\kelvaroq.exe, or scripts\play-d3d12.ps1 in:
+call :detect_port
+if not defined PORT_TYPE (
+    echo [ERROR] No supported Port launcher found in:
     echo   "!PORT_DIR!"
+    echo Supported: VIctory, Kelvaroq, Mandy/Leonida, Foxhound.
     set "PORT_DIR="
     goto ask_port
 )
@@ -72,9 +77,10 @@ if not exist "!GAME_DIR!" (
 if defined FONT_ID (
     call :resolve_font
     if defined FONT_PATH (
+        echo [INFO] Port        : !PORT_TYPE!
         echo [INFO] Current Font: !FONT_LABEL!
         set "LAUNCH_OPT="
-        set /p "LAUNCH_OPT=Press [Enter] to launch, [F] to change font, or [P] to preview fonts: "
+        set /p "LAUNCH_OPT=Press [Enter] to launch, [F] change font, [P] preview, [T] port tools: "
         if /i "!LAUNCH_OPT!"=="P" (
             call :open_preview
             set "FONT_ID="
@@ -83,6 +89,13 @@ if defined FONT_ID (
         if /i "!LAUNCH_OPT!"=="F" (
             set "FONT_ID="
             goto ask_font
+        )
+        if /i "!LAUNCH_OPT!"=="T" (
+            if exist "%TOOLS_PATH%" (
+                call "%TOOLS_PATH%"
+                exit /b 0
+            )
+            echo [WARN] Port_Tools.bat not found.
         )
         goto save_cfg
     )
@@ -138,22 +151,52 @@ set "VICTORY_ARABIC_MODE=hook"
 
 echo.
 echo [INFO] Launching with Arabic localization...
+echo [INFO] Port : !PORT_TYPE!
 echo [INFO] Pack : "%VICTORY_ARABIC_PACK%"
 echo [INFO] Font : !FONT_LABEL! ("%VICTORY_ARABIC_FONT%")
 echo [INFO] Game : "%VICTORY_GAME_DIR%"
 echo.
 
 cd /d "!PORT_DIR!"
-if exist "!PORT_DIR!\target\release\kelvaroq.exe" (
-    "!PORT_DIR!\target\release\kelvaroq.exe" play "!GAME_DIR!\game_scarlett_master.exe"
-) else if exist "!PORT_DIR!\scripts\play-d3d12.ps1" (
-    powershell -NoProfile -ExecutionPolicy Bypass -File "!PORT_DIR!\scripts\play-d3d12.ps1" -Game "!GAME_DIR!"
-) else (
+if /i "!PORT_TYPE!"=="Kelvaroq" (
+    if exist "!PORT_DIR!\target\release\kelvaroq.exe" (
+        "!PORT_DIR!\target\release\kelvaroq.exe" play "!GAME_DIR!\game_scarlett_master.exe"
+    ) else (
+        "!PORT_DIR!\kelvaroq.exe" play "!GAME_DIR!\game_scarlett_master.exe"
+    )
+) else if /i "!PORT_TYPE!"=="VIctory (CMD)" (
     call "!PORT_DIR!\Play-VIctory.cmd" pareto-residency
+) else if /i "!PORT_TYPE!"=="Foxhound (PS1)" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "!PORT_DIR!\scripts\play-foxhound.ps1" -Game "!GAME_DIR!"
+) else if /i "!PORT_TYPE!"=="Mandy/Leonida (D3D12)" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "!PORT_DIR!\scripts\play-d3d12.ps1" -Game "!GAME_DIR!"
+) else if /i "!PORT_TYPE!"=="Leonida/VIctory (PS1)" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "!PORT_DIR!\scripts\play.ps1" -Game "!GAME_DIR!"
+) else if /i "!PORT_TYPE!"=="VIctory (EXE)" (
+    if exist "!PORT_DIR!\target\release\victory.exe" (
+        "!PORT_DIR!\target\release\victory.exe" play "!GAME_DIR!\game_scarlett_master.exe"
+    ) else (
+        "!PORT_DIR!\victory.exe" play "!GAME_DIR!\game_scarlett_master.exe"
+    )
+) else if /i "!PORT_TYPE!"=="Leonida Launcher" (
+    call "!PORT_DIR!\Launcher.bat"
 )
 
 echo.
 pause
+exit /b 0
+
+:detect_port
+set "PORT_TYPE="
+if exist "!PORT_DIR!\target\release\kelvaroq.exe" set "PORT_TYPE=Kelvaroq" & exit /b 0
+if exist "!PORT_DIR!\kelvaroq.exe" set "PORT_TYPE=Kelvaroq" & exit /b 0
+if exist "!PORT_DIR!\Play-VIctory.cmd" set "PORT_TYPE=VIctory (CMD)" & exit /b 0
+if exist "!PORT_DIR!\scripts\play-d3d12.ps1" set "PORT_TYPE=Mandy/Leonida (D3D12)" & exit /b 0
+if exist "!PORT_DIR!\scripts\play-foxhound.ps1" set "PORT_TYPE=Foxhound (PS1)" & exit /b 0
+if exist "!PORT_DIR!\scripts\play.ps1" set "PORT_TYPE=Leonida/VIctory (PS1)" & exit /b 0
+if exist "!PORT_DIR!\target\release\victory.exe" set "PORT_TYPE=VIctory (EXE)" & exit /b 0
+if exist "!PORT_DIR!\victory.exe" set "PORT_TYPE=VIctory (EXE)" & exit /b 0
+if exist "!PORT_DIR!\Launcher.bat" set "PORT_TYPE=Leonida Launcher" & exit /b 0
 exit /b 0
 
 :open_preview
