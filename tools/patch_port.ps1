@@ -46,6 +46,10 @@ if ((Test-Path $modRs) -and (Test-Path $dstorageRs) -and (Test-Path $runRs)) {
         Copy-Item $arabicSrc $arabicDst -Force
         Write-Host "[PATCH] Added crates\leonida-hle\src\modules\arabic.rs" -ForegroundColor Green
         $patchedRust = $true
+    } elseif ((Get-FileHash $arabicSrc -Algorithm SHA256).Hash -ne (Get-FileHash $arabicDst -Algorithm SHA256).Hash) {
+        Copy-Item $arabicSrc $arabicDst -Force
+        Write-Host "[PATCH] Updated crates\leonida-hle\src\modules\arabic.rs" -ForegroundColor Green
+        $patchedRust = $true
     }
 
     $modTxt = Get-Content -Raw -Path $modRs
@@ -60,36 +64,44 @@ if ((Test-Path $modRs) -and (Test-Path $dstorageRs) -and (Test-Path $runRs)) {
     $dsTxt = Get-Content -Raw -Path $dstorageRs
     if ($dsTxt -notmatch 'super::arabic::maybe_patch_stream') {
         Copy-Item $dstorageRs ($dstorageRs + ".bak") -Force
-        $dsTxt = $dsTxt.Replace(
+        $newTxt = $dsTxt.Replace(
             "        let size = request.source_size as usize;`r`n        return into_destination(request, size, |out| read_into(request, out).map(|()| size))",
             "        let size = request.source_size as usize;`r`n        let is_data_rpf = is_request_data_rpf(request);`r`n        return into_destination(request, size, |out| {`r`n            read_into(request, out)?;`r`n            super::arabic::maybe_patch_stream(is_data_rpf, request.offset, out);`r`n            Ok(size)`r`n        })"
         )
         $oldBlock = "    into_destination(request, size, |out| match tables {`r`n        Some(tables) => {`r`n            let _unpacking = leonida_gpu::timeline::span(`"streaming: unpacking BCPack`");`r`n            bcpack_dump(bc, &source, out.len());`r`n            bcpack::decode(bc, &source, out, tables)`r`n                .map(|()| out.len())`r`n                .map_err(|e| fail(INVALID_DATA, &e.to_string()))`r`n        }`r`n        None => {`r`n            let _inflating = leonida_gpu::timeline::span(`"streaming: inflating`");`r`n            inflate(&source, out).map_err(|hr| fail(hr, `"zlib`"))`r`n        }`r`n    })?;"
         $newBlock = "    let is_data_rpf = is_request_data_rpf(request);`r`n    into_destination(request, size, |out| {`r`n        let written = match tables {`r`n            Some(tables) => {`r`n                let _unpacking = leonida_gpu::timeline::span(`"streaming: unpacking BCPack`");`r`n                bcpack_dump(bc, &source, out.len());`r`n                bcpack::decode(bc, &source, out, tables)`r`n                    .map(|()| out.len())`r`n                    .map_err(|e| fail(INVALID_DATA, &e.to_string()))?`r`n            }`r`n            None => {`r`n                let _inflating = leonida_gpu::timeline::span(`"streaming: inflating`");`r`n                inflate(&source, out).map_err(|hr| fail(hr, `"zlib`"))?`r`n            }`r`n        };`r`n        super::arabic::maybe_patch_stream(is_data_rpf, request.offset, &mut out[..written]);`r`n        Ok(written)`r`n    })?;"
-        $dsTxt = $dsTxt.Replace($oldBlock, $newBlock)
-        if ($dsTxt -notmatch 'fn is_request_data_rpf') {
+        $newTxt = $newTxt.Replace($oldBlock, $newBlock)
+        if ($newTxt -notmatch 'fn is_request_data_rpf') {
             $helper = "`r`nfn is_request_data_rpf(request: &Request) -> bool {`r`n    if (request.options & MEMORY_SOURCE) != 0 || request.source.is_null() {`r`n        return false;`r`n    }`r`n    let file = unsafe { &*request.source.cast::<Instance<File>>() };`r`n    file.state.name.to_ascii_lowercase().ends_with(`"data.rpf`")`r`n}`r`n"
-            $dsTxt = $dsTxt.Replace("/// Inflates a zlib stream", $helper + "`r`n/// Inflates a zlib stream")
+            $newTxt = $newTxt.Replace("/// Inflates a zlib stream", $helper + "`r`n/// Inflates a zlib stream")
         }
-        Set-Content -Path $dstorageRs -Value $dsTxt -NoNewline
-        Write-Host "[PATCH] Patched dstorage.rs for LAR1/LAF1 streaming" -ForegroundColor Green
-        $patchedRust = $true
+        if ($newTxt -ne $dsTxt -and $newTxt -match 'super::arabic::maybe_patch_stream') {
+            Set-Content -Path $dstorageRs -Value $newTxt -NoNewline
+            Write-Host "[PATCH] Patched dstorage.rs for LAR1/LAF1 streaming" -ForegroundColor Green
+            $patchedRust = $true
+        } else {
+            Write-Host "[WARN] dstorage.rs layout changed in this port update; skipping dstorage patch safely." -ForegroundColor Yellow
+        }
     }
 
     $runTxt = Get-Content -Raw -Path $runRs
     if ($runTxt -notmatch 'leonida_hle::modules::arabic::init_from_env') {
         Copy-Item $runRs ($runRs + ".bak") -Force
-        $runTxt = $runTxt.Replace(
+        $newRunTxt = $runTxt.Replace(
             "    if !execute {`r`n        println!(`"not executing (pass --execute to start the title)`");`r`n        return Ok(());`r`n    }`r`n    leonida_loader::report_crashes();",
             "    if !execute {`r`n        println!(`"not executing (pass --execute to start the title)`");`r`n        return Ok(());`r`n    }`r`n    leonida_hle::modules::arabic::init_from_env();`r`n    unsafe {`r`n        leonida_hle::modules::arabic::install_text_hooks(`r`n            &hash,`r`n            image.base(),`r`n            image.info().size_of_image as usize,`r`n        );`r`n    }`r`n    leonida_loader::report_crashes();"
         )
-        $runTxt = $runTxt.Replace(
+        $newRunTxt = $newRunTxt.Replace(
             "    println!(`"title exited with {code}`");",
             "    leonida_hle::modules::arabic::flush_report(`"title_exited`");`r`n    println!(`"title exited with {code}`");"
         )
-        Set-Content -Path $runRs -Value $runTxt -NoNewline
-        Write-Host "[PATCH] Patched run.rs for Arabic text hooks" -ForegroundColor Green
-        $patchedRust = $true
+        if ($newRunTxt -ne $runTxt -and $newRunTxt -match 'leonida_hle::modules::arabic::init_from_env') {
+            Set-Content -Path $runRs -Value $newRunTxt -NoNewline
+            Write-Host "[PATCH] Patched run.rs for Arabic text hooks" -ForegroundColor Green
+            $patchedRust = $true
+        } else {
+            Write-Host "[WARN] run.rs layout changed in this port update; skipping run.rs patch safely." -ForegroundColor Yellow
+        }
     }
 
     if ($patchedRust) {
@@ -102,7 +114,10 @@ if ((Test-Path $modRs) -and (Test-Path $dstorageRs) -and (Test-Path $runRs)) {
                 if ($LASTEXITCODE -eq 0) {
                     Write-Host "[OK] Port rebuilt with Arabic support!" -ForegroundColor Green
                 } else {
-                    Write-Host "[WARN] Cargo build exited with code $LASTEXITCODE" -ForegroundColor Yellow
+                    Write-Host "[WARN] Cargo build exited with code $LASTEXITCODE - restoring .bak files safely..." -ForegroundColor Yellow
+                    foreach ($f in @($modRs, $dstorageRs, $runRs)) {
+                        if (Test-Path ($f + ".bak")) { Copy-Item ($f + ".bak") $f -Force }
+                    }
                 }
             } finally {
                 Pop-Location
