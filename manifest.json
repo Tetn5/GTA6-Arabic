@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-02T14:38:54+00:00",
+  "generated_at_utc": "2026-12-10T14:45:00+00:00",
   "translator": {
     "name": "Tetn_5",
     "x": "https://x.com/Tetn_5",
@@ -8,39 +8,39 @@
   "shape_rtl": true,
   "excel_bom": true,
   "counts": {
-    "all_rows": 574723,
-    "ui_rows": 324609,
-    "translated_rows": 574629,
-    "ok_rows": 568786,
-    "passthrough_rows": 5843,
-    "dialogue_rows": 134868,
-    "hash_entries": 569915,
-    "packed_entries": 569915
+    "all_rows": 575074,
+    "ui_rows": 325216,
+    "translated_rows": 575074,
+    "ok_rows": 569104,
+    "passthrough_rows": 5970,
+    "dialogue_rows": 134771,
+    "hash_entries": 569068,
+    "packed_entries": 569068
   },
   "files": {
     "ar_strings_packed.bin": {
-      "bytes": 53344375,
-      "sha256": "7960692955ca693214acb0ca3471b3c1e4f9392b7a1256b7fe6d369fe522db10"
+      "bytes": 55300272,
+      "sha256": "cb4350a06623f333cdfd750088e4184fb7d5ef1886e726a49d5e2de9977b41b2"
     },
     "ar_by_hash.json": {
-      "bytes": 56798115,
-      "sha256": "80b31adbe0aa18acb45c95c2ca122780e8c0dde708d3008ddcaff58cd7903d8a"
+      "bytes": 58738725,
+      "sha256": "b9aac103208275d515659ed415ad0e049b00a3512a3f6ab17835f5e215d14cea"
     },
     "ar_by_table.json": {
-      "bytes": 55132381,
-      "sha256": "6e6dde70dee7bdaa8b81d8ca96f73679b58e714bb2d7ea70c2e874176681d160"
+      "bytes": 57071919,
+      "sha256": "f56b07e70469c2ad37e476029034354388d6ae086d0b1fbe0cbb011c8b4ab438"
     },
     "ar_ui.csv": {
-      "bytes": 59204188,
-      "sha256": "e1dd0354d7b5b1401b0e74eac8a30f67e66d0d136dfe8281fa25e47b60c3f31a"
+      "bytes": 50867022,
+      "sha256": "778e2ea54ee7b173474ec35ac0a3ccc1fb0c4234f0f134d8b3eb32e5386bde7f"
     },
     "ar_all.csv": {
-      "bytes": 108135501,
-      "sha256": "ac6ad39dd3b9986ed735162ef40108b6b7b59f9fb5222b6dcf5cbbd089646607"
+      "bytes": 96571934,
+      "sha256": "2726e8f1efd89dc50c651b3a9bf069ca741eae43f345703821a921a7d4b733a1"
     },
     "ar_dialogue.csv": {
-      "bytes": 30301622,
-      "sha256": "bd1e6ca9ed87bf61d7b63715d99fa9de52c7e0a293b1c9f9d5fa4e6dd1694f51"
+      "bytes": 28520922,
+      "sha256": "990d492abf9fa518043dea0bec6af9d6aa64992bdbae09d0fa7dbae30bdaecff"
     }
   }
 }
