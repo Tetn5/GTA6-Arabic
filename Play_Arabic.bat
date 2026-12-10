@@ -404,19 +404,40 @@ exit /b 0
 
 :detect_port
 set "PORT_TYPE="
-if exist "!PORT_DIR!\target\release\kelvaroq.exe" set "PORT_TYPE=Kelvaroq" & exit /b 0
-if exist "!PORT_DIR!\kelvaroq.exe" set "PORT_TYPE=Kelvaroq" & exit /b 0
-if exist "!PORT_DIR!\.larp-root" set "PORT_TYPE=LarpCity" & exit /b 0
-if exist "!PORT_DIR!\Play-SeriesX.cmd" set "PORT_TYPE=LarpCity" & exit /b 0
-if exist "!PORT_DIR!\target\release\larp.exe" set "PORT_TYPE=LarpCity" & exit /b 0
-if exist "!PORT_DIR!\larp.exe" set "PORT_TYPE=LarpCity" & exit /b 0
-if exist "!PORT_DIR!\Play-VIctory.cmd" set "PORT_TYPE=VIctory (CMD)" & exit /b 0
-if exist "!PORT_DIR!\scripts\play-d3d12.ps1" set "PORT_TYPE=Mandy/Leonida (D3D12)" & exit /b 0
-if exist "!PORT_DIR!\scripts\play-foxhound.ps1" set "PORT_TYPE=Foxhound (PS1)" & exit /b 0
-if exist "!PORT_DIR!\scripts\play.ps1" set "PORT_TYPE=Leonida/VIctory (PS1)" & exit /b 0
-if exist "!PORT_DIR!\target\release\victory.exe" set "PORT_TYPE=VIctory (EXE)" & exit /b 0
-if exist "!PORT_DIR!\victory.exe" set "PORT_TYPE=VIctory (EXE)" & exit /b 0
-if exist "!PORT_DIR!\Launcher.bat" set "PORT_TYPE=Leonida Launcher" & exit /b 0
+call :detect_port_in "!PORT_DIR!"
+if defined PORT_TYPE exit /b 0
+for %%P in ("!PORT_DIR!\..") do set "PARENT_DIR=%%~fP"
+call :detect_port_in "!PARENT_DIR!"
+if defined PORT_TYPE (
+    set "PORT_DIR=!PARENT_DIR!"
+    exit /b 0
+)
+for %%P in ("!PORT_DIR!\..\..") do set "PARENT_DIR=%%~fP"
+call :detect_port_in "!PARENT_DIR!"
+if defined PORT_TYPE (
+    set "PORT_DIR=!PARENT_DIR!"
+    exit /b 0
+)
+exit /b 0
+
+:detect_port_in
+set "CHK_DIR=%~1"
+if not defined CHK_DIR exit /b 0
+if "!CHK_DIR:~-1!"=="\" set "CHK_DIR=!CHK_DIR:~0,-1!"
+if exist "!CHK_DIR!\target\release\kelvaroq.exe" (set "PORT_TYPE=Kelvaroq" & exit /b 0)
+if exist "!CHK_DIR!\kelvaroq.exe" (set "PORT_TYPE=Kelvaroq" & exit /b 0)
+if exist "!CHK_DIR!\.larp-root" (set "PORT_TYPE=LarpCity" & exit /b 0)
+if exist "!CHK_DIR!\Play-SeriesX.cmd" (set "PORT_TYPE=LarpCity" & exit /b 0)
+if exist "!CHK_DIR!\Play-SeriesS.cmd" (set "PORT_TYPE=LarpCity" & exit /b 0)
+if exist "!CHK_DIR!\target\release\larp.exe" (set "PORT_TYPE=LarpCity" & exit /b 0)
+if exist "!CHK_DIR!\larp.exe" (set "PORT_TYPE=LarpCity" & exit /b 0)
+if exist "!CHK_DIR!\Play-VIctory.cmd" (set "PORT_TYPE=VIctory (CMD)" & exit /b 0)
+if exist "!CHK_DIR!\scripts\play-d3d12.ps1" (set "PORT_TYPE=Mandy/Leonida (D3D12)" & exit /b 0)
+if exist "!CHK_DIR!\scripts\play-foxhound.ps1" (set "PORT_TYPE=Foxhound (PS1)" & exit /b 0)
+if exist "!CHK_DIR!\scripts\play.ps1" (set "PORT_TYPE=Leonida/VIctory (PS1)" & exit /b 0)
+if exist "!CHK_DIR!\target\release\victory.exe" (set "PORT_TYPE=VIctory (EXE)" & exit /b 0)
+if exist "!CHK_DIR!\victory.exe" (set "PORT_TYPE=VIctory (EXE)" & exit /b 0)
+if exist "!CHK_DIR!\Launcher.bat" (set "PORT_TYPE=Leonida Launcher" & exit /b 0)
 exit /b 0
 
 :open_preview
