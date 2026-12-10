@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-10T14:45:00+00:00",
+  "generated_at_utc": "2026-12-10T15:19:12+00:00",
   "translator": {
     "name": "Tetn_5",
     "x": "https://x.com/Tetn_5",
@@ -19,24 +19,24 @@
   },
   "files": {
     "ar_strings_packed.bin": {
-      "bytes": 55300272,
-      "sha256": "cb4350a06623f333cdfd750088e4184fb7d5ef1886e726a49d5e2de9977b41b2"
+      "bytes": 55324522,
+      "sha256": "96f2921f9417ac5121ec271dc54aa44831975cd4ca9ee13e6dc397757901816d"
     },
     "ar_by_hash.json": {
-      "bytes": 58738725,
-      "sha256": "b9aac103208275d515659ed415ad0e049b00a3512a3f6ab17835f5e215d14cea"
+      "bytes": 58762975,
+      "sha256": "a9df687265a8c73fb43ef921abeba9dc1629fd572395c6ae1cb9ca6533fce568"
     },
     "ar_by_table.json": {
-      "bytes": 57071919,
-      "sha256": "f56b07e70469c2ad37e476029034354388d6ae086d0b1fbe0cbb011c8b4ab438"
+      "bytes": 57096169,
+      "sha256": "890cf645d92ce8f9075bd9c750a9e46300f1980d13d04372265c00ec599fdccc"
     },
     "ar_ui.csv": {
-      "bytes": 50867022,
-      "sha256": "778e2ea54ee7b173474ec35ac0a3ccc1fb0c4234f0f134d8b3eb32e5386bde7f"
+      "bytes": 50891273,
+      "sha256": "0995e8e63ffd5dd7492b43ca885684e854da0adb4ccaeb79c72fca38a7c2a12b"
     },
     "ar_all.csv": {
-      "bytes": 96571934,
-      "sha256": "2726e8f1efd89dc50c651b3a9bf069ca741eae43f345703821a921a7d4b733a1"
+      "bytes": 96596202,
+      "sha256": "18b90ed9f8748f7a366729f82ad07a942f86d5edaddccbcd9f3b8f2ad4434db6"
     },
     "ar_dialogue.csv": {
       "bytes": 28520922,
