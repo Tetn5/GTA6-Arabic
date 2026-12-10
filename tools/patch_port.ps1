@@ -27,7 +27,131 @@ foreach ($rel in $psTargets) {
     }
 }
 
-# 2. Check Mandy / Leonida D3D12 Rust source port
+function Ensure-ArabicModule {
+    param(
+        [string]$ModRs,
+        [string]$ArabicDst
+    )
+    $changed = $false
+    if (-not (Test-Path $ArabicDst) -or ((Get-FileHash $arabicSrc).Hash -ne (Get-FileHash $ArabicDst).Hash)) {
+        Copy-Item $arabicSrc $ArabicDst -Force
+        Write-Host "[PATCH] Synced $($ArabicDst.Substring($PortDir.Length + 1))" -ForegroundColor Green
+        $changed = $true
+    }
+    $modTxt = Get-Content -Raw -Path $ModRs
+    if ($modTxt -notmatch '(?m)^\s*pub\s+mod\s+arabic\s*;') {
+        Copy-Item $ModRs ($ModRs + ".bak") -Force
+        $modTxt = [regex]::Replace($modTxt, '(?m)^(\s*pub\s+mod\s+audio\s*;)', "pub mod arabic;`r`n`$1", 1)
+        Set-Content -Path $ModRs -Value $modTxt -NoNewline
+        Write-Host "[PATCH] Registered pub mod arabic in mod.rs" -ForegroundColor Green
+        $changed = $true
+    }
+    return $changed
+}
+
+function Patch-RunRs {
+    param(
+        [string]$RunRs,
+        [string]$HleCrate
+    )
+    $runTxt = Get-Content -Raw -Path $RunRs
+    if ($runTxt -match 'modules::arabic::init_from_env') {
+        return $false
+    }
+    Copy-Item $RunRs ($RunRs + ".bak") -Force
+    $hookInit = @"
+    ${HleCrate}::modules::arabic::init_from_env();
+    // SAFETY: main image stays mapped and no title thread has started yet.
+    unsafe {
+        ${HleCrate}::modules::arabic::install_text_hooks(
+            &hash,
+            image.base(),
+            image.info().size_of_image as usize,
+        );
+    }
+"@
+    if ($runTxt -match '(?m)^(\s*)([a-zA-Z0-9_]+_loader::report_crashes\(\);)') {
+        $runTxt = [regex]::Replace($runTxt, '(?m)^(\s*)([a-zA-Z0-9_]+_loader::report_crashes\(\);)', ($hookInit + "`r`n`$1`$2"), 1)
+    } else {
+        Write-Host "[WARN] Could not find report_crashes() anchor in run.rs" -ForegroundColor Yellow
+        return $false
+    }
+    if ($runTxt -match '(?m)^(\s*)(println!\("title exited with \{code\}"\);)') {
+        $runTxt = [regex]::Replace($runTxt, '(?m)^(\s*)(println!\("title exited with \{code\}"\);)', "`$1${HleCrate}::modules::arabic::flush_report(`"title_exited`");`r`n`$1`$2", 1)
+    }
+    Set-Content -Path $RunRs -Value $runTxt -NoNewline
+    Write-Host "[PATCH] Patched $($RunRs.Substring($PortDir.Length + 1)) for Arabic text hooks" -ForegroundColor Green
+    return $true
+}
+
+# 2. LarpCity port (crates\larp-hle + apps\larp)
+$larpMod = Join-Path $PortDir "crates\larp-hle\src\modules\mod.rs"
+$larpDs = Join-Path $PortDir "crates\larp-hle\src\modules\dstorage.rs"
+$larpRun = Join-Path $PortDir "apps\larp\src\run.rs"
+$larpArabic = Join-Path $PortDir "crates\larp-hle\src\modules\arabic.rs"
+
+if ((Test-Path $larpMod) -and (Test-Path $larpDs) -and (Test-Path $larpRun)) {
+    if (-not (Test-Path $arabicSrc)) {
+        Write-Host "[WARN] Missing tools\arabic_hook.rs; cannot patch LarpCity." -ForegroundColor Yellow
+        exit 0
+    }
+    $changed = $false
+    if (Ensure-ArabicModule -ModRs $larpMod -ArabicDst $larpArabic) { $changed = $true }
+
+    $dsTxt = Get-Content -Raw -Path $larpDs
+    if ($dsTxt -notmatch 'super::arabic::maybe_patch_stream') {
+        Copy-Item $larpDs ($larpDs + ".bak") -Force
+        # Hook dynamically inside fn into_destination so updates to execute()/bcpack/inflate keep working
+        $dsTxt = [regex]::Replace(
+            $dsTxt,
+            '(?m)^(\s*)(return\s+fill\(out\)\.map\(drop\);)',
+            "`$1let done = fill(out);`r`n`$1if let Ok(written) = done { super::arabic::maybe_patch_stream(is_request_data_rpf(request), request.offset, &mut out[..written]); }`r`n`$1return done.map(drop);",
+            1
+        )
+        $dsTxt = [regex]::Replace(
+            $dsTxt,
+            '(?m)^(\s*)(let\s+done\s*=\s*fill\(out\);)',
+            "`$1let done = fill(out);`r`n`$1if let Ok(written) = done { super::arabic::maybe_patch_stream(is_request_data_rpf(request), request.offset, &mut out[..written]); }",
+            1
+        )
+        if ($dsTxt -notmatch 'fn is_request_data_rpf') {
+            $helper = "`r`nfn is_request_data_rpf(request: &Request) -> bool {`r`n    if (request.options & MEMORY_SOURCE) != 0 || request.source.is_null() {`r`n        return false;`r`n    }`r`n    let file = unsafe { &*request.source.cast::<Instance<File>>() };`r`n    file.state.file.metadata().map(|m| m.len() == 481_544_304).unwrap_or(false)`r`n}`r`n"
+            $dsTxt = [regex]::Replace($dsTxt, '(?m)^(fn into_destination\b)', ($helper + "`r`n`$1"), 1)
+        }
+        Set-Content -Path $larpDs -Value $dsTxt -NoNewline
+        Write-Host "[PATCH] Patched dstorage.rs (into_destination) dynamically" -ForegroundColor Green
+        $changed = $true
+    }
+
+    if (Patch-RunRs -RunRs $larpRun -HleCrate "larp_hle") { $changed = $true }
+
+    $larpExe = Join-Path $PortDir "target\release\larp.exe"
+    $needsBuild = $changed -or (-not (Test-Path $larpExe)) -or ((Get-Item $larpArabic).LastWriteTimeUtc -gt (Get-Item $larpExe).LastWriteTimeUtc)
+    if ($needsBuild) {
+        $cargo = Get-Command cargo -ErrorAction SilentlyContinue
+        if ($cargo) {
+            Write-Host "[BUILD] Rebuilding larp.exe (release)..." -ForegroundColor Cyan
+            Push-Location $PortDir
+            try {
+                & cargo build --release --bin larp --locked
+                if ($LASTEXITCODE -eq 0) {
+                    Write-Host "[OK] LarpCity rebuilt with Arabic support!" -ForegroundColor Green
+                } else {
+                    Write-Host "[WARN] Cargo build exited with code $LASTEXITCODE" -ForegroundColor Yellow
+                }
+            } finally {
+                Pop-Location
+            }
+        } else {
+            Write-Host "[WARN] Rust cargo not found. Install Rust or build larp manually." -ForegroundColor Yellow
+        }
+    } else {
+        Write-Host "[OK] LarpCity already has Arabic support and is up to date!" -ForegroundColor Cyan
+    }
+    exit 0
+}
+
+# 3. Mandy / Leonida D3D12 port (d3d12\crates\leonida-hle)
 $d3d12Dir = Join-Path $PortDir "d3d12"
 $modRs = Join-Path $d3d12Dir "crates\leonida-hle\src\modules\mod.rs"
 $dstorageRs = Join-Path $d3d12Dir "crates\leonida-hle\src\modules\dstorage.rs"
@@ -36,125 +160,53 @@ $arabicDst = Join-Path $d3d12Dir "crates\leonida-hle\src\modules\arabic.rs"
 
 if ((Test-Path $modRs) -and (Test-Path $dstorageRs) -and (Test-Path $runRs)) {
     if (-not (Test-Path $arabicSrc)) {
-        Write-Host "[WARN] Missing tools\arabic_hook.rs; cannot patch Rust source." -ForegroundColor Yellow
+        Write-Host "[WARN] Missing tools\arabic_hook.rs; cannot patch Mandy/Leonida." -ForegroundColor Yellow
         exit 0
     }
+    $changed = $false
+    if (Ensure-ArabicModule -ModRs $modRs -ArabicDst $arabicDst) { $changed = $true }
 
-    $patchedRust = $false
-
-    if (-not (Test-Path $arabicDst)) {
-        Copy-Item $arabicSrc $arabicDst -Force
-        Write-Host "[PATCH] Added crates\leonida-hle\src\modules\arabic.rs" -ForegroundColor Green
-        $patchedRust = $true
-    } elseif ((Get-FileHash $arabicSrc -Algorithm SHA256).Hash -ne (Get-FileHash $arabicDst -Algorithm SHA256).Hash) {
-        Copy-Item $arabicSrc $arabicDst -Force
-        Write-Host "[PATCH] Updated crates\leonida-hle\src\modules\arabic.rs" -ForegroundColor Green
-        $patchedRust = $true
-    }
-
-    $modTxt = Get-Content -Raw -Path $modRs
-    if ($modTxt -notmatch 'pub mod arabic;') {
-        Copy-Item $modRs ($modRs + ".bak") -Force
-        $modTxt = $modTxt -replace 'pub mod audio;', "pub mod arabic;`r`npub mod audio;"
-        Set-Content -Path $modRs -Value $modTxt -NoNewline
-        Write-Host "[PATCH] Registered pub mod arabic in mod.rs" -ForegroundColor Green
-        $patchedRust = $true
-    }
-
-    $dsTxt = (Get-Content -Raw -Path $dstorageRs) -replace "`r`n", "`n"
+    $dsTxt = Get-Content -Raw -Path $dstorageRs
     if ($dsTxt -notmatch 'super::arabic::maybe_patch_stream') {
         Copy-Item $dstorageRs ($dstorageRs + ".bak") -Force
-        $nl = "`n"
-        $newTxt = $dsTxt.Replace(
-            "        let size = request.source_size as usize;${nl}        return into_destination(request, size, |out| read_into(request, out).map(|()| size))",
-            "        let size = request.source_size as usize;${nl}        let is_data_rpf = is_request_data_rpf(request);${nl}        return into_destination(request, size, |out| {${nl}            read_into(request, out)?;${nl}            super::arabic::maybe_patch_stream(is_data_rpf, request.offset, out);${nl}            Ok(size)${nl}        })"
+        $dsTxt = [regex]::Replace(
+            $dsTxt,
+            '(?m)^(\s*)(let\s+filled\s*=\s*fill\(out\)\.map\(drop\);)',
+            "`$1let done = fill(out);`r`n`$1if let Ok(written) = done { super::arabic::maybe_patch_stream(is_request_data_rpf(request), request.offset, &mut out[..written]); }`r`n`$1let filled = done.map(drop);",
+            1
         )
-        $oldBlock = @(
-            "    into_destination(request, size, |out| match tables {",
-            "        Some(tables) => {",
-            "            let _unpacking = leonida_gpu::timeline::span(`"streaming: unpacking BCPack`");",
-            "            bcpack_dump(bc, &source, out.len());",
-            "            bcpack::decode(bc, &source, out, tables)",
-            "                .map(|()| out.len())",
-            "                .map_err(|e| fail(INVALID_DATA, &e.to_string()))",
-            "        }",
-            "        None => {",
-            "            let _inflating = leonida_gpu::timeline::span(`"streaming: inflating`");",
-            "            inflate(&source, out).map_err(|hr| fail(hr, `"zlib`"))",
-            "        }",
-            "    })?;"
-        ) -join $nl
-        $newBlock = @(
-            "    let is_data_rpf = is_request_data_rpf(request);",
-            "    into_destination(request, size, |out| {",
-            "        let written = match tables {",
-            "            Some(tables) => {",
-            "                let _unpacking = leonida_gpu::timeline::span(`"streaming: unpacking BCPack`");",
-            "                bcpack_dump(bc, &source, out.len());",
-            "                bcpack::decode(bc, &source, out, tables)",
-            "                    .map(|()| out.len())",
-            "                    .map_err(|e| fail(INVALID_DATA, &e.to_string()))?",
-            "            }",
-            "            None => {",
-            "                let _inflating = leonida_gpu::timeline::span(`"streaming: inflating`");",
-            "                inflate(&source, out).map_err(|hr| fail(hr, `"zlib`"))?",
-            "            }",
-            "        };",
-            "        super::arabic::maybe_patch_stream(is_data_rpf, request.offset, &mut out[..written]);",
-            "        Ok(written)",
-            "    })?;"
-        ) -join $nl
-        $newTxt = $newTxt.Replace($oldBlock, $newBlock)
-        if ($newTxt -notmatch 'fn is_request_data_rpf') {
-            $helper = "${nl}fn is_request_data_rpf(request: &Request) -> bool {${nl}    if (request.options & MEMORY_SOURCE) != 0 || request.source.is_null() {${nl}        return false;${nl}    }${nl}    let file = unsafe { &*request.source.cast::<Instance<File>>() };${nl}    file.state.name.to_ascii_lowercase().ends_with(`"data.rpf`")${nl}}${nl}"
-            $newTxt = $newTxt.Replace("/// Inflates a zlib stream", $helper + "${nl}/// Inflates a zlib stream")
-        }
-        if ($newTxt -ne $dsTxt -and $newTxt -match 'super::arabic::maybe_patch_stream') {
-            Set-Content -Path $dstorageRs -Value $newTxt -NoNewline
-            Write-Host "[PATCH] Patched dstorage.rs for LAR1/LAF1 streaming" -ForegroundColor Green
-            $patchedRust = $true
-        } else {
-            Write-Host "[WARN] dstorage.rs layout changed in this port update; skipping dstorage patch safely." -ForegroundColor Yellow
-        }
-    }
-
-    $runTxt = (Get-Content -Raw -Path $runRs) -replace "`r`n", "`n"
-    if ($runTxt -notmatch 'leonida_hle::modules::arabic::init_from_env') {
-        Copy-Item $runRs ($runRs + ".bak") -Force
-        $nl = "`n"
-        $newRunTxt = $runTxt.Replace(
-            "    if !execute {${nl}        println!(`"not executing (pass --execute to start the title)`");${nl}        return Ok(());${nl}    }${nl}    leonida_loader::report_crashes();",
-            "    if !execute {${nl}        println!(`"not executing (pass --execute to start the title)`");${nl}        return Ok(());${nl}    }${nl}    leonida_hle::modules::arabic::init_from_env();${nl}    unsafe {${nl}        leonida_hle::modules::arabic::install_text_hooks(${nl}            &hash,${nl}            image.base(),${nl}            image.info().size_of_image as usize,${nl}        );${nl}    }${nl}    leonida_loader::report_crashes();"
-        )
-        if ($newRunTxt -notmatch 'flush_report') {
-            $newRunTxt = $newRunTxt.Replace(
-                "    println!(`"title exited with {code}`");",
-                "    leonida_hle::modules::arabic::flush_report(`"title_exited`");${nl}    println!(`"title exited with {code}`");"
+        if ($dsTxt -notmatch 'super::arabic::maybe_patch_stream') {
+            $dsTxt = [regex]::Replace(
+                $dsTxt,
+                '(?m)^(\s*)(let\s+done\s*=\s*fill\(out\);)',
+                "`$1let done = fill(out);`r`n`$1if let Ok(written) = done { super::arabic::maybe_patch_stream(is_request_data_rpf(request), request.offset, &mut out[..written]); }",
+                1
             )
         }
-        if ($newRunTxt -ne $runTxt -and $newRunTxt -match 'leonida_hle::modules::arabic::init_from_env') {
-            Set-Content -Path $runRs -Value $newRunTxt -NoNewline
-            Write-Host "[PATCH] Patched run.rs for Arabic text hooks" -ForegroundColor Green
-            $patchedRust = $true
-        } else {
-            Write-Host "[WARN] run.rs layout changed in this port update; skipping run.rs patch safely." -ForegroundColor Yellow
-        }
+    if ($dsTxt -notmatch 'fn is_request_data_rpf') {
+        $helper = "`r`nfn is_request_data_rpf(request: &Request) -> bool {`r`n    if (request.options & MEMORY_SOURCE) != 0 || request.source.is_null() {`r`n        return false;`r`n    }`r`n    let file = unsafe { &*request.source.cast::<Instance<File>>() };`r`n    file.state.name.to_ascii_lowercase().ends_with(`"data.rpf`")`r`n}`r`n"
+        $dsTxt = [regex]::Replace($dsTxt, '(?m)^(fn into_destination\b)', ($helper + "`r`n`$1"), 1)
+    }
+    Set-Content -Path $dstorageRs -Value $dsTxt -NoNewline
+        Write-Host "[PATCH] Patched Mandy dstorage.rs (into_destination) dynamically" -ForegroundColor Green
+        $changed = $true
     }
 
-    if ($patchedRust) {
+    if (Patch-RunRs -RunRs $runRs -HleCrate "leonida_hle") { $changed = $true }
+
+    $leonidaExe = Join-Path $d3d12Dir "target\diag\leonida.exe"
+    $needsBuild = $changed -or (-not (Test-Path $leonidaExe)) -or ((Get-Item $arabicDst).LastWriteTimeUtc -gt (Get-Item $leonidaExe).LastWriteTimeUtc)
+    if ($needsBuild) {
         $cargo = Get-Command cargo -ErrorAction SilentlyContinue
         if ($cargo) {
-            Write-Host "[BUILD] Rebuilding leonida.exe (this may take a minute)..." -ForegroundColor Cyan
+            Write-Host "[BUILD] Rebuilding leonida.exe (diag)..." -ForegroundColor Cyan
             Push-Location $d3d12Dir
             try {
                 & cargo build --profile diag --bin leonida --locked
                 if ($LASTEXITCODE -eq 0) {
-                    Write-Host "[OK] Port rebuilt with Arabic support!" -ForegroundColor Green
+                    Write-Host "[OK] Mandy/Leonida rebuilt with Arabic support!" -ForegroundColor Green
                 } else {
-                    Write-Host "[WARN] Cargo build exited with code $LASTEXITCODE - restoring .bak files safely..." -ForegroundColor Yellow
-                    foreach ($f in @($modRs, $dstorageRs, $runRs)) {
-                        if (Test-Path ($f + ".bak")) { Copy-Item ($f + ".bak") $f -Force }
-                    }
+                    Write-Host "[WARN] Cargo build exited with code $LASTEXITCODE" -ForegroundColor Yellow
                 }
             } finally {
                 Pop-Location
@@ -163,6 +215,6 @@ if ((Test-Path $modRs) -and (Test-Path $dstorageRs) -and (Test-Path $runRs)) {
             Write-Host "[WARN] Rust cargo not found. Install Rust or build d3d12 manually." -ForegroundColor Yellow
         }
     } else {
-        Write-Host "[OK] Mandy/Leonida d3d12 port already has Arabic support!" -ForegroundColor Cyan
+        Write-Host "[OK] Mandy/Leonida already has Arabic support and is up to date!" -ForegroundColor Cyan
     }
 }

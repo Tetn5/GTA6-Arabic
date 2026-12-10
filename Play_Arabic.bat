@@ -44,6 +44,9 @@ if not defined PORT_DIR (
     if exist "%~dp0scripts\play-foxhound.ps1" set "PORT_DIR=%~dp0"
     if exist "%~dp0scripts\play.ps1" set "PORT_DIR=%~dp0"
     if exist "%~dp0Launcher.bat" set "PORT_DIR=%~dp0"
+    if exist "%~dp0.larp-root" set "PORT_DIR=%~dp0"
+    if exist "%~dp0Play-SeriesX.cmd" set "PORT_DIR=%~dp0"
+    if exist "%~dp0target\release\larp.exe" set "PORT_DIR=%~dp0"
 )
 
 :ask_port
@@ -60,30 +63,12 @@ call :detect_port
 if not defined PORT_TYPE (
     echo [ERROR] This folder does not look like a GTA VI Port:
     echo   "!PORT_DIR!"
-    echo Please select the folder containing Play-VIctory.cmd, kelvaroq.exe, or Launcher.bat.
+    echo Please select the folder containing Play-VIctory.cmd, kelvaroq.exe, larp.exe, or Launcher.bat.
     echo.
     set "PORT_DIR="
     goto ask_port
 )
 echo [OK] Port detected: !PORT_TYPE!
-if exist "!PORT_DIR!\d3d12\crates\leonida-hle\src\modules\mod.rs" (
-    set "NEED_ARABIC_PATCH=0"
-    if not exist "!PORT_DIR!\d3d12\crates\leonida-hle\src\modules\arabic.rs" set "NEED_ARABIC_PATCH=1"
-    findstr /c:"arabic::init_from_env" "!PORT_DIR!\d3d12\apps\leonida\src\run.rs" >nul 2>&1 || set "NEED_ARABIC_PATCH=1"
-    findstr /c:"arabic::maybe_patch_stream" "!PORT_DIR!\d3d12\crates\leonida-hle\src\modules\dstorage.rs" >nul 2>&1 || set "NEED_ARABIC_PATCH=1"
-    if "!NEED_ARABIC_PATCH!"=="1" (
-        if exist "%~dp0tools\patch_port.ps1" (
-            echo.
-            echo [!] This Mandy/Leonida port does not have Arabic hooks enabled ^(or was updated^).
-            set "AUTO_PATCH="
-            set /p "AUTO_PATCH=Enable Arabic support automatically now? [Y/N] (Default=Y): "
-            if not defined AUTO_PATCH set "AUTO_PATCH=Y"
-            if /i "!AUTO_PATCH!"=="Y" (
-                powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\patch_port.ps1" -PortDir "!PORT_DIR!" -ToolsDir "%~dp0tools"
-            )
-        )
-    )
-)
 echo.
 
 :ask_game
@@ -191,6 +176,8 @@ set "VICTORY_ARABIC_PACK=%PACK_PATH%"
 set "VICTORY_ARABIC_FONT=!FONT_PATH!"
 set "VICTORY_ARABIC_MODE=hook"
 
+call :ensure_port_patched
+
 echo.
 echo [INFO] Starting GTA VI with Arabic localization...
 echo [INFO] Port : !PORT_TYPE!
@@ -204,6 +191,16 @@ if /i "!PORT_TYPE!"=="Kelvaroq" (
         "!PORT_DIR!\target\release\kelvaroq.exe" play "!GAME_DIR!\game_scarlett_master.exe"
     ) else (
         "!PORT_DIR!\kelvaroq.exe" play "!GAME_DIR!\game_scarlett_master.exe"
+    )
+) else if /i "!PORT_TYPE!"=="LarpCity" (
+    if exist "!PORT_DIR!\Play-SeriesX.cmd" (
+        call "!PORT_DIR!\Play-SeriesX.cmd"
+    ) else if exist "!PORT_DIR!\Play-SeriesS.cmd" (
+        call "!PORT_DIR!\Play-SeriesS.cmd"
+    ) else if exist "!PORT_DIR!\target\release\larp.exe" (
+        "!PORT_DIR!\target\release\larp.exe" run "!GAME_DIR!\game_scarlett_master.exe" --execute
+    ) else (
+        "!PORT_DIR!\larp.exe" run "!GAME_DIR!\game_scarlett_master.exe" --execute
     )
 ) else if /i "!PORT_TYPE!"=="VIctory (CMD)" (
     call "!PORT_DIR!\Play-VIctory.cmd" pareto-residency
@@ -273,7 +270,7 @@ echo [INFO] Checking port: "!PORT_DIR!"
 set "TMP_PS1=%TEMP%\gta6_ar_check.ps1"
 (
     echo param^($p^)
-    echo $launchers = @^('Play-VIctory.cmd','target\release\kelvaroq.exe','kelvaroq.exe','scripts\play-d3d12.ps1','scripts\play-foxhound.ps1','scripts\play.ps1','target\release\victory.exe','Launcher.bat'^)
+    echo $launchers = @^('Play-VIctory.cmd','Play-SeriesX.cmd','Play-SeriesS.cmd','target\release\larp.exe','.larp-root','target\release\kelvaroq.exe','kelvaroq.exe','scripts\play-d3d12.ps1','scripts\play-foxhound.ps1','scripts\play.ps1','target\release\victory.exe','Launcher.bat'^)
     echo $found = $launchers ^| Where-Object { Test-Path ^(Join-Path $p $_^) }
     echo if ^($found^) { Write-Host ^('[OK] Detected launcher^(s^): ' + ^($found -join ', '^)^) -ForegroundColor Green } else { Write-Host '[WARN] No standard launcher detected.' -ForegroundColor Yellow }
     echo $hookHits = Get-ChildItem -Path $p -Recurse -Include '*.rs','*.ps1','*.cmd','*.exe' -ErrorAction SilentlyContinue ^| Select-Object -First 250 ^| Select-String -Pattern 'VICTORY_ARABIC_PACK' -SimpleMatch -ErrorAction SilentlyContinue ^| Select-Object -First 5
@@ -312,6 +309,8 @@ set "DIRECT_CMD=!PORT_DIR!\Play_GTA6_Arabic_Direct.cmd"
     echo set "VICTORY_GAME_DIR=!GAME_DIR!"
     echo cd /d "%%~dp0"
     echo if exist "Play-VIctory.cmd" ^(call "Play-VIctory.cmd" pareto-residency ^& exit /b %%ERRORLEVEL%%^)
+    echo if exist "Play-SeriesX.cmd" ^(call "Play-SeriesX.cmd" ^& exit /b %%ERRORLEVEL%%^)
+    echo if exist "target\release\larp.exe" ^("target\release\larp.exe" run "%%VICTORY_GAME_DIR%%\game_scarlett_master.exe" --execute ^& exit /b %%ERRORLEVEL%%^)
     echo if exist "target\release\kelvaroq.exe" ^("target\release\kelvaroq.exe" play "%%VICTORY_GAME_DIR%%\game_scarlett_master.exe" ^& exit /b %%ERRORLEVEL%%^)
     echo if exist "scripts\play-d3d12.ps1" ^(powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\play-d3d12.ps1" -Game "%%VICTORY_GAME_DIR%%" ^& exit /b %%ERRORLEVEL%%^)
     echo if exist "scripts\play-foxhound.ps1" ^(powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\play-foxhound.ps1" -Game "%%VICTORY_GAME_DIR%%" ^& exit /b %%ERRORLEVEL%%^)
@@ -383,10 +382,34 @@ for /f "delims=" %%C in ('dir /b "%~1" 2^>nul') do (
 )
 exit /b 0
 
+:ensure_port_patched
+if not exist "%~dp0tools\patch_port.ps1" exit /b 0
+set "NEEDS_SYNC=0"
+if exist "!PORT_DIR!\crates\larp-hle\src\modules\mod.rs" (
+    if not exist "!PORT_DIR!\crates\larp-hle\src\modules\arabic.rs" set "NEEDS_SYNC=1"
+    findstr /m /c:"maybe_patch_stream" "!PORT_DIR!\crates\larp-hle\src\modules\dstorage.rs" >nul 2>nul || set "NEEDS_SYNC=1"
+    findstr /m /c:"arabic::init_from_env" "!PORT_DIR!\apps\larp\src\run.rs" >nul 2>nul || set "NEEDS_SYNC=1"
+)
+if exist "!PORT_DIR!\d3d12\crates\leonida-hle\src\modules\mod.rs" (
+    if not exist "!PORT_DIR!\d3d12\crates\leonida-hle\src\modules\arabic.rs" set "NEEDS_SYNC=1"
+    findstr /m /c:"maybe_patch_stream" "!PORT_DIR!\d3d12\crates\leonida-hle\src\modules\dstorage.rs" >nul 2>nul || set "NEEDS_SYNC=1"
+    findstr /m /c:"arabic::init_from_env" "!PORT_DIR!\d3d12\apps\leonida\src\run.rs" >nul 2>nul || set "NEEDS_SYNC=1"
+)
+if "!NEEDS_SYNC!"=="1" (
+    echo.
+    echo [INFO] Port needs Arabic hook sync ^(new install or port updated^)...
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\patch_port.ps1" -PortDir "!PORT_DIR!" -ToolsDir "%~dp0tools"
+)
+exit /b 0
+
 :detect_port
 set "PORT_TYPE="
 if exist "!PORT_DIR!\target\release\kelvaroq.exe" set "PORT_TYPE=Kelvaroq" & exit /b 0
 if exist "!PORT_DIR!\kelvaroq.exe" set "PORT_TYPE=Kelvaroq" & exit /b 0
+if exist "!PORT_DIR!\.larp-root" set "PORT_TYPE=LarpCity" & exit /b 0
+if exist "!PORT_DIR!\Play-SeriesX.cmd" set "PORT_TYPE=LarpCity" & exit /b 0
+if exist "!PORT_DIR!\target\release\larp.exe" set "PORT_TYPE=LarpCity" & exit /b 0
+if exist "!PORT_DIR!\larp.exe" set "PORT_TYPE=LarpCity" & exit /b 0
 if exist "!PORT_DIR!\Play-VIctory.cmd" set "PORT_TYPE=VIctory (CMD)" & exit /b 0
 if exist "!PORT_DIR!\scripts\play-d3d12.ps1" set "PORT_TYPE=Mandy/Leonida (D3D12)" & exit /b 0
 if exist "!PORT_DIR!\scripts\play-foxhound.ps1" set "PORT_TYPE=Foxhound (PS1)" & exit /b 0
