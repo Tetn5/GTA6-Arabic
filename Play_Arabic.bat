@@ -44,6 +44,10 @@ if not defined PORT_DIR (
     if exist "%~dp0scripts\play-foxhound.ps1" set "PORT_DIR=%~dp0"
     if exist "%~dp0scripts\play.ps1" set "PORT_DIR=%~dp0"
     if exist "%~dp0Launcher.bat" set "PORT_DIR=%~dp0"
+    if exist "%~dp0vodka.exe" set "PORT_DIR=%~dp0"
+    if exist "%~dp0vodka-launcher.exe" set "PORT_DIR=%~dp0"
+    if exist "%~dp0target\release\vodka.exe" set "PORT_DIR=%~dp0"
+    if exist "%~dp0launcher\src-tauri\tauri.conf.json" set "PORT_DIR=%~dp0"
     if exist "%~dp0.larp-root" set "PORT_DIR=%~dp0"
     if exist "%~dp0Play-SeriesX.cmd" set "PORT_DIR=%~dp0"
     if exist "%~dp0target\release\larp.exe" set "PORT_DIR=%~dp0"
@@ -63,7 +67,7 @@ call :detect_port
 if not defined PORT_TYPE (
     echo [ERROR] This folder does not look like a GTA VI Port:
     echo   "!PORT_DIR!"
-    echo Please select the folder containing Play-VIctory.cmd, kelvaroq.exe, larp.exe, or Launcher.bat.
+    echo Please select the folder containing vodka.exe, larp.exe, Play-VIctory.cmd, kelvaroq.exe, or Launcher.bat.
     echo.
     set "PORT_DIR="
     goto ask_port
@@ -192,7 +196,27 @@ if /i "!PORT_TYPE!"=="Kelvaroq" (
     ) else (
         "!PORT_DIR!\kelvaroq.exe" play "!GAME_DIR!\game_scarlett_master.exe"
     )
+) else if /i "!PORT_TYPE!"=="VODKA" (
+    call :configure_larp_env
+    if exist "!PORT_DIR!\Play-Vodka.cmd" (
+        call "!PORT_DIR!\Play-Vodka.cmd"
+    ) else if exist "!PORT_DIR!\Play-SeriesX.cmd" (
+        call "!PORT_DIR!\Play-SeriesX.cmd"
+    ) else if exist "!PORT_DIR!\Play-SeriesS.cmd" (
+        call "!PORT_DIR!\Play-SeriesS.cmd"
+    ) else if exist "!PORT_DIR!\vodka-launcher.exe" (
+        "!PORT_DIR!\vodka-launcher.exe"
+    ) else if exist "!PORT_DIR!\target\release\vodka.exe" (
+        "!PORT_DIR!\target\release\vodka.exe" run "!GAME_DIR!\game_scarlett_master.exe" --execute
+    ) else if exist "!PORT_DIR!\target\x86_64-pc-windows-msvc\release\vodka.exe" (
+        "!PORT_DIR!\target\x86_64-pc-windows-msvc\release\vodka.exe" run "!GAME_DIR!\game_scarlett_master.exe" --execute
+    ) else if exist "!PORT_DIR!\dist\vodka-win64\vodka.exe" (
+        "!PORT_DIR!\dist\vodka-win64\vodka.exe" run "!GAME_DIR!\game_scarlett_master.exe" --execute
+    ) else (
+        "!PORT_DIR!\vodka.exe" run "!GAME_DIR!\game_scarlett_master.exe" --execute
+    )
 ) else if /i "!PORT_TYPE!"=="LarpCity" (
+    call :configure_larp_env
     if exist "!PORT_DIR!\Play-SeriesX.cmd" (
         call "!PORT_DIR!\Play-SeriesX.cmd"
     ) else if exist "!PORT_DIR!\Play-SeriesS.cmd" (
@@ -270,7 +294,7 @@ echo [INFO] Checking port: "!PORT_DIR!"
 set "TMP_PS1=%TEMP%\gta6_ar_check.ps1"
 (
     echo param^($p^)
-    echo $launchers = @^('Play-VIctory.cmd','Play-SeriesX.cmd','Play-SeriesS.cmd','target\release\larp.exe','.larp-root','target\release\kelvaroq.exe','kelvaroq.exe','scripts\play-d3d12.ps1','scripts\play-foxhound.ps1','scripts\play.ps1','target\release\victory.exe','Launcher.bat'^)
+    echo $launchers = @^('Play-Vodka.cmd','vodka.exe','vodka-launcher.exe','target\release\vodka.exe','Play-VIctory.cmd','Play-SeriesX.cmd','Play-SeriesS.cmd','target\release\larp.exe','.larp-root','target\release\kelvaroq.exe','kelvaroq.exe','scripts\play-d3d12.ps1','scripts\play-foxhound.ps1','scripts\play.ps1','target\release\victory.exe','Launcher.bat'^)
     echo $found = $launchers ^| Where-Object { Test-Path ^(Join-Path $p $_^) }
     echo if ^($found^) { Write-Host ^('[OK] Detected launcher^(s^): ' + ^($found -join ', '^)^) -ForegroundColor Green } else { Write-Host '[WARN] No standard launcher detected.' -ForegroundColor Yellow }
     echo $hookHits = Get-ChildItem -Path $p -Recurse -Include '*.rs','*.ps1','*.cmd','*.exe' -ErrorAction SilentlyContinue ^| Select-Object -First 250 ^| Select-String -Pattern 'VICTORY_ARABIC_PACK' -SimpleMatch -ErrorAction SilentlyContinue ^| Select-Object -First 5
@@ -307,9 +331,21 @@ set "DIRECT_CMD=!PORT_DIR!\Play_GTA6_Arabic_Direct.cmd"
     echo set "VICTORY_ARABIC_FONT=!FONT_PATH!"
     echo set "VICTORY_ARABIC_MODE=hook"
     echo set "VICTORY_GAME_DIR=!GAME_DIR!"
+    echo set "LARP_GAME_DIR=!GAME_DIR!"
     echo cd /d "%%~dp0"
+    echo if exist "shader-replace" set "LARP_SHADER_REPLACE=%%~dp0shader-replace"
+    echo if not defined LARP_SHADER_REPLACE if exist "target\shader-replace" set "LARP_SHADER_REPLACE=%%~dp0target\shader-replace"
+    echo if exist "dlss\nvngx_dlss.dll" set "LARP_DLSS_PATH=%%~dp0dlss"
+    echo if exist "streamline\sl.interposer.dll" set "LARP_STREAMLINE_DIR=%%~dp0streamline"
+    echo if exist "fsr\amd_fidelityfx_loader_dx12.dll" set "LARP_FSR_PATH=%%~dp0fsr"
+    echo if exist "xess\libxess.dll" set "LARP_XESS_PATH=%%~dp0xess"
+    echo if exist "SDL3.dll" set "LARP_SDL_PATH=%%~dp0"
+    echo if exist "Play-Vodka.cmd" ^(call "Play-Vodka.cmd" ^& exit /b %%ERRORLEVEL%%^)
     echo if exist "Play-VIctory.cmd" ^(call "Play-VIctory.cmd" pareto-residency ^& exit /b %%ERRORLEVEL%%^)
     echo if exist "Play-SeriesX.cmd" ^(call "Play-SeriesX.cmd" ^& exit /b %%ERRORLEVEL%%^)
+    echo if exist "vodka-launcher.exe" ^("vodka-launcher.exe" ^& exit /b %%ERRORLEVEL%%^)
+    echo if exist "target\release\vodka.exe" ^("target\release\vodka.exe" run "%%VICTORY_GAME_DIR%%\game_scarlett_master.exe" --execute ^& exit /b %%ERRORLEVEL%%^)
+    echo if exist "vodka.exe" ^("vodka.exe" run "%%VICTORY_GAME_DIR%%\game_scarlett_master.exe" --execute ^& exit /b %%ERRORLEVEL%%^)
     echo if exist "target\release\larp.exe" ^("target\release\larp.exe" run "%%VICTORY_GAME_DIR%%\game_scarlett_master.exe" --execute ^& exit /b %%ERRORLEVEL%%^)
     echo if exist "target\release\kelvaroq.exe" ^("target\release\kelvaroq.exe" play "%%VICTORY_GAME_DIR%%\game_scarlett_master.exe" ^& exit /b %%ERRORLEVEL%%^)
     echo if exist "scripts\play-d3d12.ps1" ^(powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\play-d3d12.ps1" -Game "%%VICTORY_GAME_DIR%%" ^& exit /b %%ERRORLEVEL%%^)
@@ -389,6 +425,13 @@ if exist "!PORT_DIR!\crates\larp-hle\src\modules\mod.rs" (
     if not exist "!PORT_DIR!\crates\larp-hle\src\modules\arabic.rs" set "NEEDS_SYNC=1"
     findstr /m /c:"maybe_patch_stream" "!PORT_DIR!\crates\larp-hle\src\modules\dstorage.rs" >nul 2>nul || set "NEEDS_SYNC=1"
     findstr /m /c:"arabic::init_from_env" "!PORT_DIR!\apps\larp\src\run.rs" >nul 2>nul || set "NEEDS_SYNC=1"
+    if /i "!PORT_TYPE!"=="VODKA" (
+        if not exist "!PORT_DIR!\target\release\vodka.exe" if not exist "!PORT_DIR!\vodka.exe" set "NEEDS_SYNC=1"
+        if exist "!PORT_DIR!\target\release\vodka.exe" if not exist "!PORT_DIR!\target\release\D3D12\D3D12Core.dll" set "NEEDS_SYNC=1"
+    )
+    if /i "!PORT_TYPE!"=="LarpCity" (
+        if not exist "!PORT_DIR!\target\release\larp.exe" if not exist "!PORT_DIR!\larp.exe" set "NEEDS_SYNC=1"
+    )
 )
 if exist "!PORT_DIR!\d3d12\crates\leonida-hle\src\modules\mod.rs" (
     if not exist "!PORT_DIR!\d3d12\crates\leonida-hle\src\modules\arabic.rs" set "NEEDS_SYNC=1"
@@ -399,6 +442,30 @@ if "!NEEDS_SYNC!"=="1" (
     echo.
     echo [INFO] Port needs Arabic hook sync ^(new install or port updated^)...
     powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\patch_port.ps1" -PortDir "!PORT_DIR!" -ToolsDir "%~dp0tools"
+)
+exit /b 0
+
+:configure_larp_env
+if not defined LARP_GAME_DIR set "LARP_GAME_DIR=!GAME_DIR!"
+if not defined LARP_SHADER_REPLACE if exist "!PORT_DIR!\shader-replace" set "LARP_SHADER_REPLACE=!PORT_DIR!\shader-replace"
+if not defined LARP_SHADER_REPLACE if exist "!PORT_DIR!\target\shader-replace" set "LARP_SHADER_REPLACE=!PORT_DIR!\target\shader-replace"
+if not defined LARP_DLSS_PATH if exist "!PORT_DIR!\dlss\nvngx_dlss.dll" set "LARP_DLSS_PATH=!PORT_DIR!\dlss"
+if not defined LARP_DLSS_PATH if exist "!PORT_DIR!\target\release\dlss\nvngx_dlss.dll" set "LARP_DLSS_PATH=!PORT_DIR!\target\release\dlss"
+if not defined LARP_STREAMLINE_DIR if exist "!PORT_DIR!\streamline\sl.interposer.dll" set "LARP_STREAMLINE_DIR=!PORT_DIR!\streamline"
+if not defined LARP_STREAMLINE_DIR if exist "!PORT_DIR!\target\release\streamline\sl.interposer.dll" set "LARP_STREAMLINE_DIR=!PORT_DIR!\target\release\streamline"
+if not defined LARP_FSR_PATH if exist "!PORT_DIR!\fsr\amd_fidelityfx_loader_dx12.dll" set "LARP_FSR_PATH=!PORT_DIR!\fsr"
+if not defined LARP_XESS_PATH if exist "!PORT_DIR!\xess\libxess.dll" set "LARP_XESS_PATH=!PORT_DIR!\xess"
+if not defined LARP_SDL_PATH if exist "!PORT_DIR!\SDL3.dll" set "LARP_SDL_PATH=!PORT_DIR!"
+set "NV_CHECK_EXE="
+if exist "!PORT_DIR!\target\release\vodka.exe" set "NV_CHECK_EXE=!PORT_DIR!\target\release\vodka.exe"
+if not defined NV_CHECK_EXE if exist "!PORT_DIR!\vodka.exe" set "NV_CHECK_EXE=!PORT_DIR!\vodka.exe"
+if not defined NV_CHECK_EXE if exist "!PORT_DIR!\target\release\larp.exe" set "NV_CHECK_EXE=!PORT_DIR!\target\release\larp.exe"
+if defined NV_CHECK_EXE (
+    "!NV_CHECK_EXE!" nvprofile >nul 2>nul
+    if "!ERRORLEVEL!"=="2" (
+        echo [SETUP] Applying one-time NVIDIA Shader Heap driver profile ^(accept UAC prompt^)...
+        powershell -NoProfile -ExecutionPolicy Bypass -Command "$p = Start-Process -FilePath $env:NV_CHECK_EXE -ArgumentList 'nvprofile' -WorkingDirectory $env:PORT_DIR -Verb RunAs -Wait -PassThru; exit $p.ExitCode"
+    )
 )
 exit /b 0
 
@@ -426,6 +493,13 @@ if not defined CHK_DIR exit /b 0
 if "!CHK_DIR:~-1!"=="\" set "CHK_DIR=!CHK_DIR:~0,-1!"
 if exist "!CHK_DIR!\target\release\kelvaroq.exe" (set "PORT_TYPE=Kelvaroq" & exit /b 0)
 if exist "!CHK_DIR!\kelvaroq.exe" (set "PORT_TYPE=Kelvaroq" & exit /b 0)
+if exist "!CHK_DIR!\Play-Vodka.cmd" (set "PORT_TYPE=VODKA" & exit /b 0)
+if exist "!CHK_DIR!\vodka.exe" (set "PORT_TYPE=VODKA" & exit /b 0)
+if exist "!CHK_DIR!\vodka-launcher.exe" (set "PORT_TYPE=VODKA" & exit /b 0)
+if exist "!CHK_DIR!\target\release\vodka.exe" (set "PORT_TYPE=VODKA" & exit /b 0)
+if exist "!CHK_DIR!\target\x86_64-pc-windows-msvc\release\vodka.exe" (set "PORT_TYPE=VODKA" & exit /b 0)
+if exist "!CHK_DIR!\dist\vodka-win64\vodka.exe" (set "PORT_TYPE=VODKA" & exit /b 0)
+if exist "!CHK_DIR!\launcher\src-tauri\tauri.conf.json" (set "PORT_TYPE=VODKA" & exit /b 0)
 if exist "!CHK_DIR!\.larp-root" (set "PORT_TYPE=LarpCity" & exit /b 0)
 if exist "!CHK_DIR!\Play-SeriesX.cmd" (set "PORT_TYPE=LarpCity" & exit /b 0)
 if exist "!CHK_DIR!\Play-SeriesS.cmd" (set "PORT_TYPE=LarpCity" & exit /b 0)

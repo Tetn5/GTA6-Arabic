@@ -12,7 +12,7 @@
 - تغطية شاملة للنصوص (الواجهة، القوائم، وحوارات القصة).
 - **اختيار خط الترجمة:** يتيح لك السكربت الاختيار بين **4 خطوط عربية** مدمجة مع معاينة شكل كل خط قبل التشغيل.
 - **تثبيت وتشغيل آمن 100%:** ملفات بيانات صافية + سكربت `.bat` مفتوح المصدر بدون أي ملفات `.exe` أو `.dll` خارجية (لا يسبب مشاكل مع برامج الحماية).
-- **يدعم بورت `LarpCity (larp)` وبورت `Mandy / Leonida`:** مع فحص وتهيئة ومزامنة تلقائية (ديناميكية) تحافظ على عمل التعريب حتى بعد تحديث البورت.
+- **يدعم بورت `VODKA` وبورت `LarpCity (larp)` وبورت `Mandy / Leonida`:** مع فحص وتهيئة ومزامنة تلقائية (ديناميكية) تحافظ على عمل التعريب حتى بعد تحديث البورت.
 - **تشغيل ذكي للكاش (Shader Cache):** يتحقق السكربت تلقائياً من وجود الشادرز المترجمة مسبقاً في الكاش ويتخطى إعادة ترجمتها في المرات القادمة لتسريع الدخول للعبة.
 - **تعديل مباشر بدون المساس بملفات اللعبة الأصلية (`.rpf`):** يتم تحميل التعريب أثناء التشغيل فقط.
 
@@ -47,7 +47,7 @@
 
 ### الخطوة 2: التشغيل والإعداد لأول مرة
 اضغط دبل كليك على **`Play_Arabic.bat`** واتبع الخطوات البسيطة:
-1. **اختيار مجلد البورت (`Step 1/3`):** ستفتح نافذة ويندوز لاختيار مجلد بورت **`LarpCity (larp)`** أو **`Mandy / Leonida`**.
+1. **اختيار مجلد البورت (`Step 1/3`):** ستفتح نافذة ويندوز لاختيار مجلد بورت **`VODKA`** أو **`LarpCity (larp)`** أو **`Mandy / Leonida`**.
    - *ملاحظة:* يقوم `Play_Arabic.bat` تلقائياً بتفعيل دعم التعريب وإعادة البناء عند الحاجة، وحتى إذا نزل تحديث جديد للبورت يعيد ربط التعريب تلقائياً عند التشغيل!
 2. **اختيار مجلد اللعبة (`Step 2/3`):** ستفتح نافذة لاختيار مجلد لعبة GTA VI (الذي يحتوي على `game_scarlett_master.exe`).
 3. **اختيار الخط (`Step 3/3`):** اكتب رقم الخط المطلوب (`1` إلى `4`) ثم اضغط `Enter`.
@@ -79,7 +79,7 @@ Unofficial Arabic localization pack for **GTA VI** on PC, featuring shaped RTL A
 
 1. Download and extract **`GTA6-Arabic-v0.5.zip`** into one folder.
 2. Double-click **`Play_Arabic.bat`**:
-   - **Step 1/3:** Pick your **`LarpCity (larp)`** or **`Mandy / Leonida`** Port folder in the popup dialog.
+   - **Step 1/3:** Pick your **`VODKA`**, **`LarpCity (larp)`**, or **`Mandy / Leonida`** Port folder in the popup dialog.
    - **Step 2/3:** Pick your GTA VI Game folder in the popup dialog.
    - **Step 3/3:** Choose a font (`1–4`), press `P` to preview fonts, or `S` for Port Tools.
 3. On future launches, just press **Enter** to play (it automatically skips shader precompilation when a compiled shader cache is already present).

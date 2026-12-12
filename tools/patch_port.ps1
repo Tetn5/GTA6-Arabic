@@ -84,34 +84,45 @@ function Patch-RunRs {
     return $true
 }
 
-# 2. LarpCity port (crates\larp-hle + apps\larp)
+# 2. VODKA / LarpCity port (crates\larp-hle + apps\larp)
 $larpMod = Join-Path $PortDir "crates\larp-hle\src\modules\mod.rs"
 $larpDs = Join-Path $PortDir "crates\larp-hle\src\modules\dstorage.rs"
 $larpRun = Join-Path $PortDir "apps\larp\src\run.rs"
 $larpArabic = Join-Path $PortDir "crates\larp-hle\src\modules\arabic.rs"
+$appCargo = Join-Path $PortDir "apps\larp\Cargo.toml"
 
 if ((Test-Path $larpMod) -and (Test-Path $larpDs) -and (Test-Path $larpRun)) {
+    $binName = "larp"
+    $portLabel = "LarpCity"
+    if ((Test-Path $appCargo) -and ((Get-Content -Raw -Path $appCargo) -match '(?m)^\s*name\s*=\s*"vodka"')) {
+        $binName = "vodka"
+        $portLabel = "VODKA"
+    }
+
     if (-not (Test-Path $arabicSrc)) {
-        Write-Host "[WARN] Missing tools\arabic_hook.rs; cannot patch LarpCity." -ForegroundColor Yellow
+        Write-Host "[WARN] Missing tools\arabic_hook.rs; cannot patch $portLabel." -ForegroundColor Yellow
         exit 0
     }
     $changed = $false
     if (Ensure-ArabicModule -ModRs $larpMod -ArabicDst $larpArabic) { $changed = $true }
 
     $dsTxt = Get-Content -Raw -Path $larpDs
-    if ($dsTxt -notmatch 'super::arabic::maybe_patch_stream') {
-        Copy-Item $larpDs ($larpDs + ".bak") -Force
-        # Hook dynamically inside fn into_destination so updates to execute()/bcpack/inflate keep working
+    $needsTitleHook = $dsTxt -match '(?m)^\s*let\s+done\s*=\s*fill\(out\);(?!\r?\n\s*if let Ok\(written\) = done)'
+    if (($dsTxt -notmatch 'super::arabic::maybe_patch_stream') -or $needsTitleHook) {
+        if (-not (Test-Path ($larpDs + ".bak"))) {
+            Copy-Item $larpDs ($larpDs + ".bak") -Force
+        }
+        # Hook dynamically inside fn into_destination (patch Destination::Title first, then Destination::Buffer)
         $dsTxt = [regex]::Replace(
             $dsTxt,
-            '(?m)^(\s*)(return\s+fill\(out\)\.map\(drop\);)',
-            "`$1let done = fill(out);`r`n`$1if let Ok(written) = done { super::arabic::maybe_patch_stream(is_request_data_rpf(request), request.offset, &mut out[..written]); }`r`n`$1return done.map(drop);",
+            '(?m)^(\s*)(let\s+done\s*=\s*fill\(out\);)(?!\r?\n\s*if let Ok\(written\) = done)',
+            "`$1`$2`r`n`$1if let Ok(written) = done { super::arabic::maybe_patch_stream(is_request_data_rpf(request), request.offset, &mut out[..written]); }",
             1
         )
         $dsTxt = [regex]::Replace(
             $dsTxt,
-            '(?m)^(\s*)(let\s+done\s*=\s*fill\(out\);)',
-            "`$1let done = fill(out);`r`n`$1if let Ok(written) = done { super::arabic::maybe_patch_stream(is_request_data_rpf(request), request.offset, &mut out[..written]); }",
+            '(?m)^(\s*)(return\s+fill\(out\)\.map\(drop\);)',
+            "`$1let done = fill(out);`r`n`$1if let Ok(written) = done { super::arabic::maybe_patch_stream(is_request_data_rpf(request), request.offset, &mut out[..written]); }`r`n`$1return done.map(drop);",
             1
         )
         if ($dsTxt -notmatch 'fn is_request_data_rpf') {
@@ -125,28 +136,71 @@ if ((Test-Path $larpMod) -and (Test-Path $larpDs) -and (Test-Path $larpRun)) {
 
     if (Patch-RunRs -RunRs $larpRun -HleCrate "larp_hle") { $changed = $true }
 
-    $larpExe = Join-Path $PortDir "target\release\larp.exe"
-    $needsBuild = $changed -or (-not (Test-Path $larpExe)) -or ((Get-Item $larpArabic).LastWriteTimeUtc -gt (Get-Item $larpExe).LastWriteTimeUtc)
+    $builtExe = Join-Path $PortDir "target\release\$binName.exe"
+    $needsBuild = $changed -or (-not (Test-Path $builtExe)) -or ((Get-Item $larpArabic).LastWriteTimeUtc -gt (Get-Item $builtExe).LastWriteTimeUtc)
     if ($needsBuild) {
         $cargo = Get-Command cargo -ErrorAction SilentlyContinue
         if ($cargo) {
-            Write-Host "[BUILD] Rebuilding larp.exe (release)..." -ForegroundColor Cyan
+            Write-Host "[BUILD] Rebuilding $binName.exe (release)..." -ForegroundColor Cyan
+            $prevRustFlags = $env:RUSTFLAGS
+            if (($binName -eq "vodka") -and (-not $env:RUSTFLAGS)) {
+                $env:RUSTFLAGS = "-C target-cpu=x86-64-v3"
+            }
             Push-Location $PortDir
             try {
-                & cargo build --release --bin larp --locked
+                & cargo build --release --bin $binName --locked
                 if ($LASTEXITCODE -eq 0) {
-                    Write-Host "[OK] LarpCity rebuilt with Arabic support!" -ForegroundColor Green
+                    Write-Host "[OK] $portLabel rebuilt with Arabic support!" -ForegroundColor Green
                 } else {
                     Write-Host "[WARN] Cargo build exited with code $LASTEXITCODE" -ForegroundColor Yellow
                 }
             } finally {
                 Pop-Location
+                $env:RUSTFLAGS = $prevRustFlags
             }
         } else {
-            Write-Host "[WARN] Rust cargo not found. Install Rust or build larp manually." -ForegroundColor Yellow
+            Write-Host "[WARN] Rust cargo not found. Install Rust or build $binName manually." -ForegroundColor Yellow
         }
     } else {
-        Write-Host "[OK] LarpCity already has Arabic support and is up to date!" -ForegroundColor Cyan
+        Write-Host "[OK] $portLabel already has Arabic support and is up to date!" -ForegroundColor Cyan
+    }
+
+    if (Test-Path $builtExe) {
+        # Sync patched binary to root / dist / target-triple locations if present (e.g. alongside vodka-launcher.exe)
+        foreach ($extraExe in @(
+            (Join-Path $PortDir "$binName.exe"),
+            (Join-Path $PortDir "dist\vodka-win64\$binName.exe"),
+            (Join-Path $PortDir "target\x86_64-pc-windows-msvc\release\$binName.exe")
+        )) {
+            if ((Test-Path $extraExe) -and ((Get-FileHash $builtExe).Hash -ne (Get-FileHash $extraExe).Hash)) {
+                Copy-Item $builtExe $extraExe -Force
+                Write-Host "[SYNC] Updated $($extraExe.Substring($PortDir.Length + 1))" -ForegroundColor Green
+            }
+        }
+
+        # Ensure Direct3D 12 Agility SDK & runtimes are installed and placed beside target\release\$binName.exe
+        $relDir = Split-Path -Parent $builtExe
+        $relD3d12 = Join-Path $relDir "D3D12\D3D12Core.dll"
+        $rootD3d12 = Join-Path $PortDir "D3D12\D3D12Core.dll"
+        $getRuntimes = Join-Path $PortDir "scripts\get-runtimes.ps1"
+        if ((-not (Test-Path $relD3d12)) -and (-not (Test-Path $rootD3d12)) -and (Test-Path $getRuntimes)) {
+            Write-Host "[SETUP] Downloading verified $portLabel runtimes (D3D12, DLSS, Streamline, MFG, FSR, XeSS, SDL3)..." -ForegroundColor Cyan
+            try {
+                & powershell -NoProfile -ExecutionPolicy Bypass -File $getRuntimes -Destination $PortDir
+            } catch {
+                Write-Host "[WARN] get-runtimes.ps1 failed: $_" -ForegroundColor Yellow
+            }
+        }
+        if ((Test-Path $rootD3d12) -and (-not (Test-Path $relD3d12))) {
+            New-Item -ItemType Directory -Path (Join-Path $relDir "D3D12") -Force | Out-Null
+            Copy-Item (Join-Path $PortDir "D3D12\*") (Join-Path $relDir "D3D12") -Recurse -Force
+            Write-Host "[SETUP] Synced D3D12 Agility SDK beside target\release\$binName.exe" -ForegroundColor Green
+        }
+        $rootSdl = Join-Path $PortDir "SDL3.dll"
+        $relSdl = Join-Path $relDir "SDL3.dll"
+        if ((Test-Path $rootSdl) -and (-not (Test-Path $relSdl))) {
+            Copy-Item $rootSdl $relSdl -Force
+        }
     }
     exit 0
 }
