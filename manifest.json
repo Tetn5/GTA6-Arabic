@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-10T15:43:39+00:00",
+  "generated_at_utc": "2026-12-14T08:15:08+00:00",
   "translator": {
     "name": "Tetn_5",
     "x": "https://x.com/Tetn_5",
@@ -11,36 +11,36 @@
     "all_rows": 575074,
     "ui_rows": 325216,
     "translated_rows": 575074,
-    "ok_rows": 569104,
-    "passthrough_rows": 5970,
+    "ok_rows": 568836,
+    "passthrough_rows": 6238,
     "dialogue_rows": 134771,
-    "hash_entries": 569068,
-    "packed_entries": 569068
+    "hash_entries": 568800,
+    "packed_entries": 568800
   },
   "files": {
     "ar_strings_packed.bin": {
-      "bytes": 55326298,
-      "sha256": "a9e13b16e0c08a5cac44b5e5f0fa900de2f965bf31843cc730213a1f02f8bd5d"
+      "bytes": 55636148,
+      "sha256": "b0c2dacedadf910fe2ae9e23b9b4c332d24d6d3cdb2ddc74aaa98cf4358d62a8"
     },
     "ar_by_hash.json": {
-      "bytes": 58764747,
-      "sha256": "4ec670885069397812f16c0642b335a562dc45e442f8cebe2d89a189359ad201"
+      "bytes": 59072815,
+      "sha256": "247440f558028f2608d918cef906a495aaa361e3adf7a2940946e41c5784b574"
     },
     "ar_by_table.json": {
-      "bytes": 57097941,
-      "sha256": "0817daff7a20e98510f17f067afa2ce4ad2b701be618ca46eb26aa7d6a61b446"
+      "bytes": 57406839,
+      "sha256": "563631abbbf3191cb30d58f260c3e2724cf66a70035bb80c597e971222a8b83b"
     },
     "ar_ui.csv": {
-      "bytes": 50893021,
-      "sha256": "a911821a0ed4edfe1f4297184ad028c67b7c9e348a305fc2fb99ea5446c4bb62"
+      "bytes": 51092136,
+      "sha256": "a70c7057750a2aa5528d668cc6471420366d201a351ea8ea7a9a2cc9688f5f83"
     },
     "ar_all.csv": {
-      "bytes": 96597970,
-      "sha256": "7a9a2df73cb6f2bff40ee4871c7f03efe4be70365a35a7bfebdfb7793578d3e9"
+      "bytes": 96914231,
+      "sha256": "7aa305f0b2396b501e98282b1f42a784f7bdd3b9cc5bfc989ba8d64dc2e252ef"
     },
     "ar_dialogue.csv": {
-      "bytes": 28520922,
-      "sha256": "990d492abf9fa518043dea0bec6af9d6aa64992bdbae09d0fa7dbae30bdaecff"
+      "bytes": 28492704,
+      "sha256": "5d3a7763450a22113380caa402113999975aadfaf280f20fd43f57d09e5e6719"
     }
   }
 }
