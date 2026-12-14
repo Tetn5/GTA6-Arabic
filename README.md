@@ -4,7 +4,7 @@
 
 ---
 
-## التثبيت والتشغيل (للمستخدم العادي)
+## التثبيت والتشغيل
 
 1. حمّل أحدث إصدار من صفحة [Releases](https://github.com/Tetn5/GTA6-Arabic/releases/latest) وفك الضغط.
 2. شغّل **`Setup_Arabic.bat`**.
