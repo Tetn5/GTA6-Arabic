@@ -11,10 +11,11 @@ Add-Type -AssemblyName WindowsBase
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-$CfgPath    = Join-Path $RootDir "arabic_launcher.cfg"
-$PortsRoot  = Join-Path $RootDir "ports"
-$SchemaPath = Join-Path $RootDir "tools\port_settings_schema.json"
-$IconsDir   = Join-Path $RootDir "tools\port_icons"
+$CfgPath      = Join-Path $RootDir "arabic_launcher.cfg"
+$PortsRoot    = Join-Path $RootDir "ports"
+$SchemaPath   = Join-Path $RootDir "tools\port_settings_schema.json"
+$IconsDir     = Join-Path $RootDir "tools\port_icons"
+$PreviewsDir  = Join-Path $RootDir "tools\font_previews"
 $LocalModsDir = Join-Path $RootDir "mods"
 if (-not (Test-Path $LocalModsDir)) {
     $RelCandidate = Join-Path $RootDir "release\GTA6-Arabic-v0.8\mods"
@@ -53,7 +54,7 @@ function Read-Cfg {
 
 function Write-Cfg($map) {
     $lines = $map.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Key)=$($_.Value)" }
-    Set-Content -LiteralPath $CfgPath -Value $lines -Encoding UTF8
+    [IO.File]::WriteAllLines($CfgPath, [string[]]$lines, [Text.UTF8Encoding]::new($true))
 }
 
 $PORT_CATALOG = @(
@@ -63,40 +64,53 @@ $PORT_CATALOG = @(
     @{ Id = "vodka-rdna"; Name = "vodka-rdna"; Repo = "VGLALALA/vodka-rdna"; Tags = "Windows  •  RT  •  AMD / NVIDIA";  AssetHint = "win64.zip" }
 )
 
-$FONT_META = @{
-    "ibm_plex"       = @{ Title = "IBM Plex Arabic"; CropY = 132 }
-    "thmanyah_sans"  = @{ Title = "Thmanyah Sans";   CropY = 340 }
-    "thmanyah_serif" = @{ Title = "Thmanyah Serif";  CropY = 548 }
-    "tahoma"         = @{ Title = "Tahoma Classic";  CropY = 756 }
+$FONT_TITLES = @{
+    "ibm_plex"       = "IBM Plex Arabic"
+    "thmanyah_sans"  = "Thmanyah Sans"
+    "thmanyah_serif" = "Thmanyah Serif"
+    "tahoma"         = "Tahoma Classic"
 }
 
-function Find-GameDir($cfg) {
-    if ($cfg["game_dir"] -and (Test-Path $cfg["game_dir"])) { return $cfg["game_dir"] }
-    $appCfg = Join-Path $env:APPDATA "app.skuza.vodka\launcher-config.json"
-    if (Test-Path $appCfg) {
-        try {
-            $j = Get-Content $appCfg -Raw | ConvertFrom-Json
-            if ($j.gamePath -and (Test-Path $j.gamePath)) { return $j.gamePath }
-            if ($j.paths.gameDir -and (Test-Path $j.paths.gameDir)) { return $j.paths.gameDir }
-        } catch {}
-    }
-    foreach ($d in @("P:\GTA6", "C:\GTA6", "D:\GTA6", "E:\GTA6")) {
-        if (Test-Path $d) {
-            if (Test-Path (Join-Path $d "game_scarlett_master.exe")) { return $d }
-            $sub = Get-ChildItem $d -Directory -ErrorAction SilentlyContinue | Where-Object { Test-Path (Join-Path $_.FullName "game_scarlett_master.exe") } | Select-Object -First 1
-            if ($sub) { return $sub.FullName }
-        }
-    }
-    return ""
+$BaseVodkaSchema = if (Test-Path $SchemaPath) { Get-Content $SchemaPath -Raw -Encoding UTF8 | ConvertFrom-Json } else { @() }
+$ArLabelLookup = @{}
+foreach ($s in $BaseVodkaSchema) { $ArLabelLookup[$s.key] = $s.label_ar }
+$ExtraArLabels = @{
+    "pipeline_hold"    = "بناء جميع الشيدرز قبل البدء"
+    "wave_lanes"       = "عرض الموجة للشيدرز (Wave Lanes)"
+    "darner_mouse"     = "ماوس وكيبورد مباشر (1:1 Mouse)"
+    "fsr_fg_version"   = "إصدار توليد إطارات FSR"
+    "gpu_debug"        = "تسجيل بيانات تشخيص الكرت (DRED)"
+    "heap_first_lane"  = "إصلاح انهيار كروت RX 6000"
+    "pipeline_wait"    = "انتظار ترجمة الشيدرز (ms)"
+    "cpu_cores"        = "توزيع أنوية المعالج"
+    "compile_threads"  = "خيوط ترجمة الشيدرز"
+    "fg_hudless"       = "عزل الواجهة عن توليد الإطارات"
+    "fg_proxy"         = "وسيط مبادلة FSR Frame Gen"
+    "antilag2"         = "تقنية AMD Anti-Lag 2"
+    "xess_fg"          = "توليد إطارات Intel XeSS"
+    "game_taa"         = "مضاد التعرج الداخلي للعبة"
+    "prompts"          = "أيقونات الأزرار (كيبورد / يد)"
+    "bindings_only"    = "حصر التحكم بملف bindings.ini"
+    "fg_car_fix"       = "إصلاح ظلال المركبة مع Frame Gen"
+    "fg_edge_fix"      = "إصلاح حواف الشاشة مع Frame Gen"
+    "record_priority"  = "أولوية خيوط التسجيل الرسومي"
+    "audio_gain"       = "مستوى تضخيم الصوت"
+    "audio_reverb"     = "صدى الصوت المحيطي (DSP Reverb)"
+    "byte_views"       = "عرض الذاكرة بالبايت (Byte Views)"
+    "shader_replace"   = "استبدال الشيدرز المحسنة"
+    "defer_lists"      = "ترجمة القوائم الرسومية بالتوازي"
+    "list_priority"    = "أولوية خيوط القوائم الرسومية"
+    "unpack_threads"   = "خيوط فك ضغط الملفات"
+    "hdr_paper_white"  = "سطوع الأبيض في HDR (Nits)"
 }
+foreach ($kv in $ExtraArLabels.GetEnumerator()) { $ArLabelLookup[$kv.Key] = $kv.Value }
 
 function Test-PortFolder($dir) {
     if (-not $dir -or -not (Test-Path $dir)) { return $false }
-    foreach ($f in @("vodka.exe","larp.exe","vodka-launcher.exe","larp-launcher.exe","target\release\vodka.exe","target\release\larp.exe","mods")) {
+    foreach ($f in @("vodka.exe","larp.exe","bin\larp.exe","bin\vodka.exe","vodka-launcher.exe","larp-launcher.exe","target\release\vodka.exe","target\release\larp.exe")) {
         if (Test-Path (Join-Path $dir $f)) { return $true }
     }
-    $anyExe = Get-ChildItem $dir -Filter "*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-    return ($null -ne $anyExe)
+    return $false
 }
 
 function Discover-Ports($cfg) {
@@ -127,32 +141,128 @@ function Discover-Ports($cfg) {
     return $found
 }
 
+function Find-GameDir($cfg, $portsMap) {
+    if ($cfg["game_dir"] -and (Test-Path (Join-Path $cfg["game_dir"] "game_scarlett_master.exe"))) {
+        return $cfg["game_dir"]
+    }
+    foreach ($pd in $portsMap.Values) {
+        $gdTxt = Join-Path $pd "game-dir.txt"
+        if (Test-Path $gdTxt) {
+            $g = (Get-Content $gdTxt -TotalCount 1).Trim()
+            if ($g -and (Test-Path (Join-Path $g "game_scarlett_master.exe"))) { return $g }
+        }
+        $pvCmd = Join-Path $pd "Play-Vodka.cmd"
+        if (Test-Path $pvCmd) {
+            $raw = Get-Content $pvCmd -Raw
+            if ($raw -match 'LARP_GAME_DIR=([^"\r\n]+)') {
+                $g = $matches[1].Trim()
+                if (Test-Path (Join-Path $g "game_scarlett_master.exe")) { return $g }
+            }
+        }
+    }
+    $appCfg = Join-Path $env:APPDATA "app.skuza.vodka\launcher-config.json"
+    if (Test-Path $appCfg) {
+        try {
+            $j = Get-Content $appCfg -Raw | ConvertFrom-Json
+            foreach ($cand in @($j.gamePath, $j.paths.gameDir)) {
+                if ($cand -and (Test-Path (Join-Path $cand "game_scarlett_master.exe"))) { return $cand }
+            }
+        } catch {}
+    }
+    $allFound = @()
+    foreach ($d in @("P:\GTA6", "C:\GTA6", "D:\GTA6", "E:\GTA6")) {
+        if (Test-Path $d) {
+            if (Test-Path (Join-Path $d "game_scarlett_master.exe")) { $allFound += $d }
+            foreach ($sub in (Get-ChildItem $d -Directory -ErrorAction SilentlyContinue)) {
+                if (Test-Path (Join-Path $sub.FullName "game_scarlett_master.exe")) {
+                    $allFound += $sub.FullName
+                }
+            }
+        }
+    }
+    $preferred = $allFound | Where-Object { $_ -match '1\.0\.2\.1|CYBERLEEK' } | Select-Object -First 1
+    if ($preferred) { return $preferred }
+    if ($allFound.Count -gt 0) { return $allFound[0] }
+    return ""
+}
+
+function Get-PortExeInfo($portDir) {
+    if (-not $portDir -or -not (Test-Path $portDir)) { return $null }
+    $candidates = @(
+        @{ Exe = (Join-Path $portDir "bin\larp.exe");            Kind = "bin-larp" },
+        @{ Exe = (Join-Path $portDir "bin\vodka.exe");           Kind = "bin-vodka" },
+        @{ Exe = (Join-Path $portDir "target\release\vodka.exe");Kind = "src-vodka" },
+        @{ Exe = (Join-Path $portDir "target\release\larp.exe"); Kind = "src-larp" },
+        @{ Exe = (Join-Path $portDir "vodka.exe");               Kind = "root-vodka" },
+        @{ Exe = (Join-Path $portDir "larp.exe");                Kind = "root-larp" }
+    )
+    foreach ($c in $candidates) {
+        if (Test-Path $c.Exe) {
+            return @{ Exe = $c.Exe; ExeDir = (Split-Path $c.Exe -Parent); Kind = $c.Kind }
+        }
+    }
+    return $null
+}
+
 function Get-PortModsTargets($portDir) {
     if (-not $portDir -or -not (Test-Path $portDir)) { return @() }
     $targets = @()
-    if (Test-Path (Join-Path $portDir "target\release")) {
-        $m1 = Join-Path $portDir "target\release\mods"
-        if (-not (Test-Path $m1)) { New-Item -ItemType Directory -Force -Path $m1 | Out-Null }
-        $targets += $m1
+    $info = Get-PortExeInfo $portDir
+    if ($info) {
+        $m = Join-Path $info.ExeDir "mods"
+        if (-not (Test-Path $m)) { New-Item -ItemType Directory -Force -Path $m | Out-Null }
+        $targets += $m
     }
-    $m2 = Join-Path $portDir "mods"
-    if (-not (Test-Path $m2)) { New-Item -ItemType Directory -Force -Path $m2 | Out-Null }
-    if ($targets -notcontains $m2) { $targets += $m2 }
+    $rootMods = Join-Path $portDir "mods"
+    if ($targets -notcontains $rootMods) {
+        if (-not (Test-Path $rootMods)) { New-Item -ItemType Directory -Force -Path $rootMods | Out-Null }
+        $targets += $rootMods
+    }
     return $targets
 }
 
-function Sync-LauncherJsonLang($lang) {
-    foreach ($rel in @("app.skuza.vodka\launcher-config.json", "larp\launcher-config.json", "larpcity\launcher-config.json")) {
-        $p = Join-Path $env:APPDATA $rel
-        if (Test-Path $p) {
-            try {
-                $raw = Get-Content $p -Raw
-                if ($raw -match '"gameLanguage"\s*:') {
-                    $raw = [regex]::Replace($raw, '"gameLanguage"\s*:\s*"[^"]*"', "`"gameLanguage`": `"$lang`"")
-                    Set-Content -LiteralPath $p -Value $raw -NoNewline
-                }
-            } catch {}
+function Provision-PortRuntimes($destDir, $allPorts) {
+    $info = Get-PortExeInfo $destDir
+    $exeDir = if ($info) { $info.ExeDir } else { $destDir }
+
+    $donorDirs = @("P:\pi agents\Projects\vodka")
+    foreach ($p in $allPorts) {
+        if ($p -and (Test-Path $p) -and ($p -ne $destDir)) {
+            $donorDirs += $p
+            if (Test-Path (Join-Path $p "bin")) { $donorDirs += (Join-Path $p "bin") }
+            if (Test-Path (Join-Path $p "target\release")) { $donorDirs += (Join-Path $p "target\release") }
         }
+    }
+
+    foreach ($rtFolder in @("D3D12","dlss","fsr","streamline","xess","mfg","shader-replace")) {
+        $targetRt = Join-Path $exeDir $rtFolder
+        if (-not (Test-Path $targetRt) -and -not (Test-Path (Join-Path $destDir $rtFolder)) -and -not (Test-Path (Join-Path $destDir "target\$rtFolder"))) {
+            foreach ($dn in $donorDirs) {
+                foreach ($srcRt in @((Join-Path $dn $rtFolder), (Join-Path $dn "target\$rtFolder"), (Join-Path $dn "bin\$rtFolder"))) {
+                    if (Test-Path $srcRt) {
+                        Copy-Item $srcRt $targetRt -Recurse -Force -ErrorAction SilentlyContinue
+                        break
+                    }
+                }
+                if (Test-Path $targetRt) { break }
+            }
+        }
+    }
+    if ((-not (Test-Path (Join-Path $exeDir "SDL3.dll"))) -and (-not (Test-Path (Join-Path $destDir "SDL3.dll")))) {
+        foreach ($dn in $donorDirs) {
+            $srcSdl = Join-Path $dn "SDL3.dll"
+            if (Test-Path $srcSdl) {
+                Copy-Item $srcSdl (Join-Path $exeDir "SDL3.dll") -Force -ErrorAction SilentlyContinue
+                break
+            }
+        }
+    }
+
+    $hasSdl = (Test-Path (Join-Path $exeDir "SDL3.dll")) -or (Test-Path (Join-Path $destDir "SDL3.dll"))
+    $hasD3d = (Test-Path (Join-Path $exeDir "D3D12\D3D12Core.dll")) -or (Test-Path (Join-Path $destDir "D3D12\D3D12Core.dll"))
+    $getRt = Join-Path $destDir "scripts\get-runtimes.ps1"
+    if ((-not $hasSdl -or -not $hasD3d) -and (Test-Path $getRt)) {
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $getRt -Destination $exeDir | Out-Null
     }
 }
 
@@ -188,6 +298,7 @@ function Sync-PortMod($portDir, $mode, $font, [switch]$FullCopy) {
             $dstIni = Join-Path $dstMods $ini
             if (Test-Path $srcIni) {
                 $txt = (Get-Content $srcIni -Raw) -replace '(?m)^font\s*=.*',"font = $font"
+                $txt = $txt -replace '(?m)^target_language\s*=.*','target_language = all'
                 Set-Content -LiteralPath $dstIni -Value $txt -NoNewline
             }
         }
@@ -203,47 +314,198 @@ function Sync-PortMod($portDir, $mode, $font, [switch]$FullCopy) {
             Copy-Item $srcDll (Join-Path $dstMods "gta6_arabic_fr.dll") -Force
         }
     }
-    Sync-LauncherJsonLang $(if ($mode -eq "full") { "fr-FR" } else { "en-US" })
     return $true
 }
 
-function Find-SettingsIni($portDir) {
-    $cands = @(
-        "P:\larp-data\7952987A\settings.ini",
-        (Join-Path $env:LOCALAPPDATA "larp\7952987A\settings.ini"),
-        (Join-Path $env:LOCALAPPDATA "VIctory\7952987A\settings.ini"),
-        (Join-Path $env:LOCALAPPDATA "VIctory\settings.ini"),
-        (Join-Path $env:APPDATA "app.skuza.vodka\7952987A\settings.ini")
-    )
-    if ($portDir) {
-        $cands = @(
-            (Join-Path $portDir "data\7952987A\settings.ini"),
-            (Join-Path $portDir "larp-data\7952987A\settings.ini"),
-            (Join-Path $portDir "settings.ini"),
-            (Join-Path $portDir "target\release\settings.ini")
-        ) + $cands
-    }
-    foreach ($c in $cands) {
-        if ($c -and (Test-Path $c)) { return $c }
-    }
-    if (Test-Path "P:\larp-data\7952987A") {
-        $p = "P:\larp-data\7952987A\settings.ini"
-        Set-Content -LiteralPath $p -Value "[picture]`r`n" -Encoding UTF8
-        return $p
-    }
-    if ($portDir -and (Test-Path $portDir)) {
-        $d = Join-Path $portDir "larp-data\7952987A"
-        New-Item -ItemType Directory -Force -Path $d | Out-Null
+function Resolve-PortDataSettingsIni($portDir) {
+    if (-not $portDir) { return "" }
+    if ((Test-Path (Join-Path $portDir "bin\launch2.ps1")) -or (Test-Path (Join-Path $portDir "bin\launch.ps1")) -or (Test-Path (Join-Path $portDir "options.ini"))) {
+        $d = Join-Path $portDir "data\7952987A"
+        if (-not (Test-Path $d)) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
         $p = Join-Path $d "settings.ini"
-        Set-Content -LiteralPath $p -Value "[picture]`r`n" -Encoding UTF8
+        if (-not (Test-Path $p)) { [IO.File]::WriteAllText($p, "[picture]`r`n", [Text.UTF8Encoding]::new($false)) }
         return $p
     }
-    return ""
+    $pv = Join-Path $portDir "Play-Vodka.cmd"
+    if (Test-Path $pv) {
+        $raw = Get-Content $pv -Raw
+        if ($raw -match 'LARP_DATA_DIR=([^"\r\n]+)') {
+            $dd = Join-Path $matches[1].Trim() "7952987A"
+            if (-not (Test-Path $dd)) { New-Item -ItemType Directory -Force -Path $dd | Out-Null }
+            $p = Join-Path $dd "settings.ini"
+            if (-not (Test-Path $p)) { [IO.File]::WriteAllText($p, "[picture]`r`n", [Text.UTF8Encoding]::new($false)) }
+            return $p
+        }
+    }
+    foreach ($c in @(
+        (Join-Path $portDir "data\7952987A\settings.ini"),
+        "P:\larp-data\7952987A\settings.ini",
+        (Join-Path $env:LOCALAPPDATA "larp\7952987A\settings.ini")
+    )) {
+        if (Test-Path $c) { return $c }
+    }
+    $dLocal = Join-Path $portDir "data\7952987A"
+    New-Item -ItemType Directory -Force -Path $dLocal | Out-Null
+    $pLocal = Join-Path $dLocal "settings.ini"
+    [IO.File]::WriteAllText($pLocal, "[picture]`r`n", [Text.UTF8Encoding]::new($false))
+    return $pLocal
+}
+
+function Classify-SettingKey([string]$k, [string]$srcType) {
+    if ($srcType -in @("launch","options","launcher","launch_res")) { return "launch" }
+    if ($k -in @("display_mode","hdr","frame_rate","upscaler","upscaler_mode","upscaler_sharpening","upscaler_sharpener","ray_reconstruction","frame_generation","frame_generator","reflex","texture_detail","depth_of_field","first_person","vignette","aim_vignette","dark_edges","heat_haze","draw_scale","crowd_density","traffic_density","scaling_mode","taa","motion_blur","motion_blur_limit","motion_blur_scale","gamma","sync_interval")) {
+        return "display"
+    }
+    if ($k -match 'rt_|bvh|illumination|lighting|reflection|mirror|ssro|volumetric|lens_flare|alpha_transmission|subsurface|timecycle') { return "lighting" }
+    if ($k -match 'shadow|water') { return "shadows_water" }
+    return "world"
+}
+
+function Get-DynamicPortSchema($portDir) {
+    $items = @()
+    if (-not $portDir -or -not (Test-Path $portDir)) { return $BaseVodkaSchema }
+
+    $loJson = Join-Path $portDir "bin\launcher-options.json"
+    if (Test-Path $loJson) {
+        try {
+            $j = Get-Content $loJson -Raw -Encoding UTF8 | ConvertFrom-Json
+            $seen = @{}
+            $items += @{
+                uid = "launcher_console:console"; key = "console"; target = "launcher_console"; cat = "launch"
+                label_en = "Console Profile"; label_ar = $ArLabelLookup["console"]
+                choices = @("series-x", "series-s"); file = (Join-Path $portDir "launcher.ini")
+            }
+            foreach ($tab in $j.tabs) {
+                foreach ($sec in $tab.sections) {
+                    foreach ($r in $sec.rows) {
+                        $k = [string]$r.k
+                        $srcType = [string]$r.src
+                        if (-not $k -or ($srcType -notin @("options","launcher","settings"))) { continue }
+                        if (-not $r.c -or $r.c.Count -eq 0) { continue }
+                        $uid = "$($srcType):$k"
+                        if ($seen[$uid]) { continue }
+                        $seen[$uid] = $true
+                        $ch = @()
+                        foreach ($c in $r.c) { $ch += [string]$c }
+                        $targetFile = switch ($srcType) {
+                            "options"  { Join-Path $portDir "options.ini" }
+                            "launcher" { Join-Path $portDir "launcher.ini" }
+                            default    { Resolve-PortDataSettingsIni $portDir }
+                        }
+                        $ar = if ($ArLabelLookup[$k]) { $ArLabelLookup[$k] } else { [string]$r.l }
+                        $items += @{
+                            uid = $uid; key = $k; target = $srcType; cat = (Classify-SettingKey $k $srcType)
+                            label_en = [string]$r.l; label_ar = $ar; choices = $ch; file = $targetFile
+                        }
+                    }
+                }
+            }
+            return $items
+        } catch {}
+    }
+
+    $optIni = Join-Path $portDir "options.ini"
+    if (Test-Path $optIni) {
+        $items += @{
+            uid = "cmd_console:console"; key = "console"; target = "cmd_console"; cat = "launch"
+            label_en = "Console Profile"; label_ar = $ArLabelLookup["console"]
+            choices = @("series-x", "series-s"); file = $optIni
+        }
+        $lines = Get-Content $optIni -Encoding UTF8
+        foreach ($ln in $lines) {
+            if ($ln -match '^\s*([a-zA-Z0-9_]+)\s*=\s*([^;#]+)') {
+                $k = $matches[1].Trim()
+                $curV = $matches[2].Trim()
+                $ch = @("default","off","on")
+                if ($k -eq "frame_rate") { $ch = @("default","30","40","60") }
+                elseif ($k -eq "stream_budget") { $ch = @("default","2000","2500","3000","4000","5000") }
+                elseif ($k -eq "wave_lanes") { $ch = @("default","32","64") }
+                elseif ($k -eq "fsr_fg_version") { $ch = @("default","3.1","4.0") }
+                elseif ($k -eq "cpu_cores") { $ch = @("fast","free","title") }
+                elseif ($k -eq "compile_threads") { $ch = @("default","4","6","8","12","max") }
+                elseif ($k -eq "pipeline_wait") { $ch = @("full","4","8","16") }
+                if ($ch -notcontains $curV) { $ch = @($curV) + $ch }
+                $ar = if ($ArLabelLookup[$k]) { $ArLabelLookup[$k] } else { ($k -replace '_',' ') }
+                $items += @{
+                    uid = "options:$k"; key = $k; target = "options"; cat = "launch"
+                    label_en = ($k -replace '_',' '); label_ar = $ar; choices = $ch; file = $optIni
+                }
+            }
+        }
+        $sIni = Resolve-PortDataSettingsIni $portDir
+        foreach ($bs in ($BaseVodkaSchema | Where-Object { $_.target -eq "ini" })) {
+            $items += @{
+                uid = "ini:$($bs.key)"; key = $bs.key; target = "ini"; cat = $bs.cat
+                label_en = $bs.label_en; label_ar = $bs.label_ar; choices = $bs.choices; file = $sIni
+            }
+        }
+        return $items
+    }
+
+    $sIni = Resolve-PortDataSettingsIni $portDir
+    foreach ($bs in $BaseVodkaSchema) {
+        $items += @{
+            uid = "$($bs.target):$($bs.key)"; key = $bs.key; target = $bs.target; cat = $bs.cat
+            label_en = $bs.label_en; label_ar = $bs.label_ar; choices = $bs.choices; file = $sIni
+        }
+    }
+    return $items
+}
+
+function Generate-CustomFontPreview([string]$fontFilePath, [string]$title, [string]$outPngPath) {
+    try {
+        $ff = $null
+        foreach ($f in [System.Windows.Media.Fonts]::GetFontFamilies((New-Object System.Uri($fontFilePath)))) { $ff = $f; break }
+        if (-not $ff) { return }
+        $bc = [System.Windows.Media.BrushConverter]::new()
+        $root = New-Object System.Windows.Controls.Border
+        $root.Background = $bc.ConvertFromString("#0E1015")
+        $root.Padding = New-Object System.Windows.Thickness(38, 28, 38, 28)
+        $sp = New-Object System.Windows.Controls.StackPanel
+
+        $hdr = New-Object System.Windows.Controls.TextBlock
+        $hdr.Text = $title; $hdr.FontSize = 28; $hdr.FontWeight = "SemiBold"
+        $hdr.Foreground = $bc.ConvertFromString("#F1F5F9")
+        $hdr.Margin = New-Object System.Windows.Thickness(0, 0, 0, 18)
+        [void]$sp.Children.Add($hdr)
+
+        foreach ($s in @(
+            @("القوائم والواجهة", "القائمة الرئيسية   •   بدء المهمة   •   الخريطة   •   الإعدادات", 36, "#F8FAFC"),
+            @("إشعارات المهام", "توجه إلى نقطة الاعتراض وتخلص من الملاحقين", 32, "#EEAE4F"),
+            @("رسائل الهاتف", "أهلاً، كنت أعمل مع كال من أجل دوني. بلغنا هدف 5,000$ في مدخراتنا.", 28, "#D8E0EC"),
+            @("ترجمة الحوارات", "لوسيا: علينا التحرك بسرعة قبل وصول الشرطة إلى شواطئ ليونيدا!", 31, "#F6D365")
+        )) {
+            $card = New-Object System.Windows.Controls.Border
+            $card.Background = $bc.ConvertFromString("#141820"); $card.BorderBrush = $bc.ConvertFromString("#242A36")
+            $card.BorderThickness = New-Object System.Windows.Thickness(1.5); $card.CornerRadius = New-Object System.Windows.CornerRadius(8)
+            $card.Padding = New-Object System.Windows.Thickness(24, 16, 24, 20); $card.Margin = New-Object System.Windows.Thickness(0, 0, 0, 14)
+            $card.FlowDirection = "RightToLeft"
+            $cs = New-Object System.Windows.Controls.StackPanel
+            $lb = New-Object System.Windows.Controls.TextBlock
+            $lb.Text = $s[0]; $lb.FontSize = 15; $lb.Foreground = $bc.ConvertFromString("#7A8599"); $lb.Margin = New-Object System.Windows.Thickness(0,0,0,8)
+            [void]$cs.Children.Add($lb)
+            $tx = New-Object System.Windows.Controls.TextBlock
+            $tx.Text = $s[1]; $tx.FontFamily = $ff; $tx.FontSize = $s[2]; $tx.Foreground = $bc.ConvertFromString($s[3]); $tx.TextWrapping = "Wrap"
+            [void]$cs.Children.Add($tx)
+            $card.Child = $cs; [void]$sp.Children.Add($card)
+        }
+        $root.Child = $sp
+        $root.Width = 920; $root.Height = 860
+        $root.Measure((New-Object System.Windows.Size(920, 860)))
+        $root.Arrange((New-Object System.Windows.Rect(0, 0, 920, 860)))
+        $root.UpdateLayout()
+        $rtb = New-Object System.Windows.Media.Imaging.RenderTargetBitmap(920, 860, 96, 96, [System.Windows.Media.PixelFormats]::Pbgra32)
+        $rtb.Render($root)
+        $enc = New-Object System.Windows.Media.Imaging.PngBitmapEncoder
+        $enc.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($rtb))
+        New-Item -ItemType Directory -Force -Path (Split-Path $outPngPath -Parent) | Out-Null
+        $fs = [IO.File]::Open($outPngPath, [IO.FileMode]::Create); $enc.Save($fs); $fs.Close()
+    } catch {}
 }
 
 $I18N = @{
     ar = @{
-        Title       = "معرّب ومشغّل GTA VI"
+        Title       = "مشغّل تعريب GTA VI"
         LangBtn     = "EN"
         NavPorts    = "البورتات"
         NavFonts    = "الخطوط"
@@ -266,21 +528,21 @@ $I18N = @{
         ActiveTag   = "مفعّل"
         OpenDir     = "المجلد"
         Downloading = "جاري التحميل..."
-        Extracting  = "جاري فك الضغط والتعريب..."
+        Extracting  = "جاري فك الضغط وتجهيز ملفات التشغيل..."
         FontsHdr    = "الخطوط العربية"
         ImportFont  = "+ استيراد خط"
-        ViewSlice   = "الخط المحدد"
+        ViewSlice   = "معاينة الخط"
         ViewAll     = "مقارنة الكل"
         SetHdr      = "إعدادات البورت"
         SearchPh    = "بحث في الإعدادات..."
         CatAll      = "الكل"
-        CatLaunch   = "التشغيل والذاكرة"
+        CatLaunch   = "التشغيل والبورت"
         CatDisplay  = "العرض والترقية"
         CatLight    = "الإضاءة والأشعة"
         CatShadow   = "الظلال والمياه"
         CatWorld    = "العالم والكساءات"
         ResetDef    = "إعادة الافتراضي"
-        OpenIni     = "ملف INI"
+        OpenIni     = "ملف الإعدادات"
         UpdHdr      = "التحديثات"
         CurVer      = "الإصدار المثبت"
         CheckUpd    = "فحص التحديثات"
@@ -295,7 +557,7 @@ $I18N = @{
         Saved       = "تم الحفظ:"
         Activated   = "تم تفعيل وتعريب:"
         FontApplied = "الخط النشط:"
-        NeedGame    = "حدد مجلد اللعبة أو شغّل لانشر البورت"
+        NeedGame    = "حدد مجلد اللعبة (الذي يحوي game_scarlett_master.exe) أولاً"
     }
     en = @{
         Title       = "GTA VI Arabic Launcher"
@@ -321,21 +583,21 @@ $I18N = @{
         ActiveTag   = "Active"
         OpenDir     = "Folder"
         Downloading = "Downloading..."
-        Extracting  = "Extracting & installing mod..."
+        Extracting  = "Extracting & provisioning runtimes..."
         FontsHdr    = "Arabic Fonts"
         ImportFont  = "+ Import Font"
-        ViewSlice   = "Selected Font"
+        ViewSlice   = "Font Preview"
         ViewAll     = "Compare All"
         SetHdr      = "Port Settings"
         SearchPh    = "Filter settings..."
         CatAll      = "All"
-        CatLaunch   = "Launch & Memory"
+        CatLaunch   = "Launch & Port"
         CatDisplay  = "Display & Upscaling"
         CatLight    = "Lighting & RT"
         CatShadow   = "Shadows & Water"
         CatWorld    = "World & Textures"
         ResetDef    = "Reset Defaults"
-        OpenIni     = "Open INI"
+        OpenIni     = "Open Config"
         UpdHdr      = "Updates"
         CurVer      = "Installed Build"
         CheckUpd    = "Check Updates"
@@ -350,7 +612,7 @@ $I18N = @{
         Saved       = "Saved:"
         Activated   = "Activated & localized:"
         FontApplied = "Active font:"
-        NeedGame    = "Select Game Folder or use port launcher"
+        NeedGame    = "Select Game Folder (containing game_scarlett_master.exe) first"
     }
 }
 
@@ -359,7 +621,7 @@ $I18N = @{
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="GTA VI Arabic Launcher"
-        Width="980" Height="650"
+        Width="1000" Height="660"
         MinWidth="880" MinHeight="560"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
@@ -623,6 +885,7 @@ $I18N = @{
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="28"/>
             </Grid.RowDefinitions>
+
             <Border x:Name="TitleBar" Grid.Row="0" Background="#0E1014" BorderBrush="#1C2028" BorderThickness="0,0,0,1" FlowDirection="LeftToRight">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -631,10 +894,11 @@ $I18N = @{
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0">
-                        <TextBlock x:Name="TxtTitle" Text="GTA VI ARABIC" FontSize="12" FontWeight="SemiBold" Foreground="#DCE1EA" VerticalAlignment="Center"/>
-                        <TextBlock Text="·" FontSize="12" Foreground="#4B5362" Margin="8,0" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="TxtVerTop" Text="v0.8" FontSize="11.5" Foreground="#E2A03F" VerticalAlignment="Center"/>
+                    <StackPanel x:Name="TitleStack" Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0">
+                        <TextBlock x:Name="TxtTitle" Text="GTA VI Arabic Launcher" FontSize="12.5" FontWeight="SemiBold" Foreground="#DCE1EA" VerticalAlignment="Center"/>
+                        <Border Background="#1B1914" BorderBrush="#3A2F1D" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtVerTop" Text="v0.8" FontSize="11" Foreground="#E2A03F" FlowDirection="LeftToRight"/>
+                        </Border>
                     </StackPanel>
 
                     <Button x:Name="BtnLang" Grid.Column="1" Content="EN" Style="{StaticResource GhostBtn}" Height="22" Padding="9,0" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center"/>
@@ -646,11 +910,13 @@ $I18N = @{
                     </StackPanel>
                 </Grid>
             </Border>
+
             <Grid x:Name="BodyGrid" Grid.Row="1">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="196"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
+
                 <Border Grid.Column="0" Background="#0F1115" BorderBrush="#1C2028" BorderThickness="0,0,1,0">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -674,7 +940,9 @@ $I18N = @{
                         </Border>
                     </Grid>
                 </Border>
+
                 <Grid Grid.Column="1" Margin="20,16,20,14">
+
                     <Grid x:Name="ViewPorts" Visibility="Visible">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -682,6 +950,7 @@ $I18N = @{
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
+
                         <Border Grid.Row="0" Background="#13161C" BorderBrush="#21252E" BorderThickness="1" CornerRadius="5" Padding="12,10" Margin="0,0,0,14">
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -717,6 +986,7 @@ $I18N = @{
                                 </Grid>
                             </Grid>
                         </Border>
+
                         <Grid Grid.Row="1" Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -725,9 +995,11 @@ $I18N = @{
                             <TextBlock x:Name="TxtPortsHdr" Grid.Column="0" Text="Port Library" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <Button x:Name="BtnAddCustomPort" Grid.Column="1" Content="+ Local Port" Style="{StaticResource GhostBtn}" Height="27"/>
                         </Grid>
+
                         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
                             <StackPanel x:Name="PortsStack"/>
                         </ScrollViewer>
+
                         <Border x:Name="DlBar" Grid.Row="3" Background="#141820" BorderBrush="#262C38" BorderThickness="1" CornerRadius="5" Padding="12,8" Margin="0,10,0,0" Visibility="Collapsed">
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -740,6 +1012,7 @@ $I18N = @{
                             </Grid>
                         </Border>
                     </Grid>
+
                     <Grid x:Name="ViewFonts" Visibility="Collapsed">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -753,7 +1026,7 @@ $I18N = @{
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="TxtFontsHdr" Grid.Column="0" Text="Arabic Fonts" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Button x:Name="BtnViewSlice" Content="Selected Font" Style="{StaticResource GhostBtn}" Height="27" Margin="0,0,6,0" Tag="Selected"/>
+                                <Button x:Name="BtnViewSlice" Content="Font Preview" Style="{StaticResource GhostBtn}" Height="27" Margin="0,0,6,0" Tag="Selected"/>
                                 <Button x:Name="BtnViewAll"   Content="Compare All" Style="{StaticResource GhostBtn}" Height="27" Margin="0,0,10,0"/>
                                 <Button x:Name="BtnImportFont" Content="+ Import Font" Style="{StaticResource GoldBtn}" Height="27" Padding="12,0" FontSize="12"/>
                             </StackPanel>
@@ -761,8 +1034,8 @@ $I18N = @{
 
                         <Grid Grid.Row="1">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="210"/>
-                                <ColumnDefinition Width="14"/>
+                                <ColumnDefinition Width="200"/>
+                                <ColumnDefinition Width="12"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
@@ -772,11 +1045,12 @@ $I18N = @{
                                 </ScrollViewer>
                             </Border>
 
-                            <Border Grid.Column="2" Background="#0E1015" BorderBrush="#21252E" BorderThickness="1" CornerRadius="5" Padding="12">
+                            <Border Grid.Column="2" Background="#0E1015" BorderBrush="#21252E" BorderThickness="1" CornerRadius="5" Padding="4" ClipToBounds="True">
                                 <Image x:Name="ImgFontView" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
                             </Border>
                         </Grid>
                     </Grid>
+
                     <Grid x:Name="ViewSettings" Visibility="Collapsed">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -787,8 +1061,8 @@ $I18N = @{
                         <Grid Grid.Row="0" Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="16"/>
-                                <ColumnDefinition Width="220"/>
+                                <ColumnDefinition Width="14"/>
+                                <ColumnDefinition Width="210"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
@@ -799,7 +1073,7 @@ $I18N = @{
                             </Grid>
                             <StackPanel Grid.Column="4" Orientation="Horizontal">
                                 <Button x:Name="BtnResetSet" Content="Reset Defaults" Style="{StaticResource GhostBtn}" Height="28" Margin="0,0,6,0"/>
-                                <Button x:Name="BtnOpenIni"  Content="Open INI" Style="{StaticResource GhostBtn}" Height="28"/>
+                                <Button x:Name="BtnOpenIni"  Content="Open Config" Style="{StaticResource GhostBtn}" Height="28"/>
                             </StackPanel>
                         </Grid>
 
@@ -818,6 +1092,7 @@ $I18N = @{
                             </ScrollViewer>
                         </Border>
                     </Grid>
+
                     <StackPanel x:Name="ViewUpdates" Visibility="Collapsed">
                         <TextBlock x:Name="TxtUpdHdr" Text="Updates" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
                         <Border Background="#13161C" BorderBrush="#21252E" BorderThickness="1" CornerRadius="5" Padding="16">
@@ -844,6 +1119,7 @@ $I18N = @{
 
                 </Grid>
             </Grid>
+
             <Border x:Name="FooterBar" Grid.Row="2" Background="#0E1014" BorderBrush="#1C2028" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -862,7 +1138,7 @@ $I18N = @{
 $win = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml))
 
 $Names = @(
-    "TitleBar","TxtTitle","TxtVerTop","BtnLang","BtnMin","BtnMax","BtnClose",
+    "TitleBar","TitleStack","TxtTitle","TxtVerTop","BtnLang","BtnMin","BtnMax","BtnClose",
     "BodyGrid","NavPorts","NavFonts","NavSettings","NavUpdates","LblActivePort","TxtActivePortName","BtnPlay",
     "ViewPorts","ViewFonts","ViewSettings","ViewUpdates",
     "LblGameDir","TxtGameDir","BtnBrowseGame","LblMode","BtnModeFull","BtnModeSubs","BtnModeOff",
@@ -891,36 +1167,21 @@ $VerFile = Join-Path $RootDir "version.txt"
 $LocalVerStr = if (Test-Path $VerFile) { (Get-Content $VerFile -Raw).Trim() } else { "v0.8" }
 if (-not $LocalVerStr) { $LocalVerStr = "v0.8" }
 
-$SchemaList = if (Test-Path $SchemaPath) { Get-Content $SchemaPath -Raw -Encoding UTF8 | ConvertFrom-Json } else { @() }
-
 $App = [hashtable]::Synchronized(@{
-    Cfg         = $InitCfg
-    Ports       = $Discovered
-    ActivePort  = $ActiveId
-    GameDir     = Find-GameDir $InitCfg
-    Ver         = $LocalVerStr
-    Lang        = if ($InitCfg["ui_lang"] -in @("ar","en")) { $InitCfg["ui_lang"] } else { "ar" }
-    Mode        = if ($InitCfg["mode"] -in @("full","subs","disabled")) { $InitCfg["mode"] } else { "full" }
-    Font        = if ($InitCfg["font"]) { $InitCfg["font"] } else { "ibm_plex" }
-    FontFullCmp = $false
-    SetCat      = "all"
-    LatestTag   = ""
-    Downloading = $false
-    FullBmp     = $null
+    Cfg          = $InitCfg
+    Ports        = $Discovered
+    ActivePort   = $ActiveId
+    GameDir      = Find-GameDir $InitCfg $Discovered
+    Ver          = $LocalVerStr
+    Lang         = if ($InitCfg["ui_lang"] -in @("ar","en")) { $InitCfg["ui_lang"] } else { "ar" }
+    Mode         = if ($InitCfg["mode"] -in @("full","subs","disabled")) { $InitCfg["mode"] } else { "full" }
+    Font         = if ($InitCfg["font"]) { $InitCfg["font"] } else { "ibm_plex" }
+    FontFullCmp  = $false
+    SetCat       = "all"
+    ActiveSchema = @()
+    LatestTag    = ""
+    Downloading  = $false
 })
-
-$PreviewPath = Join-Path $RootDir "font_preview.png"
-if (Test-Path $PreviewPath) {
-    try {
-        $bmp = New-Object System.Windows.Media.Imaging.BitmapImage
-        $bmp.BeginInit()
-        $bmp.CacheOption = [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad
-        $bmp.UriSource = New-Object System.Uri($PreviewPath)
-        $bmp.EndInit()
-        $bmp.Freeze()
-        $App.FullBmp = $bmp
-    } catch {}
-}
 
 function L([string]$k) { return $I18N[$App.Lang][$k] }
 
@@ -966,6 +1227,13 @@ function Load-BitmapSafe([string]$path) {
     } catch { return $null }
 }
 
+function Sync-GameDirToPort($portDir, $gameDir) {
+    if (-not $portDir -or -not $gameDir -or -not (Test-Path $portDir)) { return }
+    if ((Test-Path (Join-Path $portDir "bin\launch2.ps1")) -or (Test-Path (Join-Path $portDir "bin\launch.ps1")) -or (Test-Path (Join-Path $portDir "configure.cmd"))) {
+        [IO.File]::WriteAllText((Join-Path $portDir "game-dir.txt"), "$gameDir`r`n", [Text.UTF8Encoding]::new($false))
+    }
+}
+
 function Render-PortsList {
     $UI["PortsStack"].Children.Clear()
     $bc = [System.Windows.Media.BrushConverter]::new()
@@ -981,7 +1249,7 @@ function Render-PortsList {
     foreach ($entry in $entries) {
         $portId = $entry.Id
         $installedPath = if ($App.Ports.ContainsKey($portId)) { $App.Ports[$portId] } else { "" }
-        $isInstalled = ($installedPath -ne "" -and (Test-Path $installedPath))
+        $isInstalled = (Test-PortFolder $installedPath)
         $isActive = ($isInstalled -and ($App.ActivePort -eq $portId))
 
         $card = New-Object System.Windows.Controls.Border
@@ -998,6 +1266,7 @@ function Render-PortsList {
         $c2 = New-Object System.Windows.Controls.ColumnDefinition; $c2.Width = New-Object System.Windows.GridLength(1, [System.Windows.GridUnitType]::Star)
         $c3 = New-Object System.Windows.Controls.ColumnDefinition; $c3.Width = [System.Windows.GridLength]::Auto
         [void]$grid.ColumnDefinitions.Add($c0); [void]$grid.ColumnDefinitions.Add($c1); [void]$grid.ColumnDefinitions.Add($c2); [void]$grid.ColumnDefinitions.Add($c3)
+
         $avaBorder = New-Object System.Windows.Controls.Border
         $avaBorder.Width = 42; $avaBorder.Height = 42
         $avaBorder.CornerRadius = New-Object System.Windows.CornerRadius(5)
@@ -1007,8 +1276,7 @@ function Render-PortsList {
         $bmpIcon = Load-BitmapSafe $iconFile
         if ($bmpIcon) {
             $img = New-Object System.Windows.Controls.Image
-            $img.Source = $bmpIcon
-            $img.Stretch = "UniformToFill"
+            $img.Source = $bmpIcon; $img.Stretch = "UniformToFill"
             [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($img, [System.Windows.Media.BitmapScalingMode]::HighQuality)
             $avaBorder.Child = $img
         } else {
@@ -1021,6 +1289,7 @@ function Render-PortsList {
         }
         [System.Windows.Controls.Grid]::SetColumn($avaBorder, 0)
         [void]$grid.Children.Add($avaBorder)
+
         $info = New-Object System.Windows.Controls.StackPanel
         $info.VerticalAlignment = "Center"
 
@@ -1028,20 +1297,15 @@ function Render-PortsList {
         $titleRow.Orientation = "Horizontal"
 
         $tName = New-Object System.Windows.Controls.TextBlock
-        $tName.Text = $entry.Name
-        $tName.FontSize = 13.5; $tName.FontWeight = "SemiBold"
-        $tName.Foreground = $bc.ConvertFromString("#F1F4F9")
-        $tName.FlowDirection = "LeftToRight"
+        $tName.Text = $entry.Name; $tName.FontSize = 13.5; $tName.FontWeight = "SemiBold"
+        $tName.Foreground = $bc.ConvertFromString("#F1F4F9"); $tName.FlowDirection = "LeftToRight"
         [void]$titleRow.Children.Add($tName)
 
         $tRepo = New-Object System.Windows.Controls.TextBlock
-        $tRepo.Text = $entry.Repo
-        $tRepo.FontSize = 11.5
+        $tRepo.Text = $entry.Repo; $tRepo.FontSize = 11.5
         $tRepo.Foreground = $bc.ConvertFromString("#6E7889")
-        $tRepo.Margin = New-Object System.Windows.Thickness(8, 2, 8, 0)
-        $tRepo.FlowDirection = "LeftToRight"
+        $tRepo.Margin = New-Object System.Windows.Thickness(8, 2, 8, 0); $tRepo.FlowDirection = "LeftToRight"
         [void]$titleRow.Children.Add($tRepo)
-
         [void]$info.Children.Add($titleRow)
 
         $subTxt = New-Object System.Windows.Controls.TextBlock
@@ -1049,70 +1313,56 @@ function Render-PortsList {
         $subTxt.FontSize = 11.5
         $subTxt.Foreground = $bc.ConvertFromString($(if ($isInstalled) { "#8A93A2" } else { "#5F6878" }))
         $subTxt.Margin = New-Object System.Windows.Thickness(0, 2, 0, 0)
-        $subTxt.TextTrimming = "CharacterEllipsis"
-        $subTxt.FlowDirection = "LeftToRight"
+        $subTxt.TextTrimming = "CharacterEllipsis"; $subTxt.FlowDirection = "LeftToRight"
         [void]$info.Children.Add($subTxt)
 
         [System.Windows.Controls.Grid]::SetColumn($info, 2)
         [void]$grid.Children.Add($info)
+
         $acts = New-Object System.Windows.Controls.StackPanel
-        $acts.Orientation = "Horizontal"
-        $acts.VerticalAlignment = "Center"
+        $acts.Orientation = "Horizontal"; $acts.VerticalAlignment = "Center"
 
         if ($isInstalled) {
             if ($isActive) {
                 $actTag = New-Object System.Windows.Controls.Button
-                $actTag.Content = L "ActiveTag"
-                $actTag.Style = $win.FindResource("GhostBtn")
-                $actTag.Tag = "Selected"
-                $actTag.Margin = New-Object System.Windows.Thickness(4,0,4,0)
+                $actTag.Content = L "ActiveTag"; $actTag.Style = $win.FindResource("GhostBtn")
+                $actTag.Tag = "Selected"; $actTag.Margin = New-Object System.Windows.Thickness(4,0,4,0)
                 [void]$acts.Children.Add($actTag)
             } else {
                 $btnAct = New-Object System.Windows.Controls.Button
-                $btnAct.Content = L "Activate"
-                $btnAct.Style = $win.FindResource("GoldBtn")
-                $btnAct.Height = 30
-                $btnAct.Padding = New-Object System.Windows.Thickness(12,0,12,0)
-                $btnAct.FontSize = 12
-                $btnAct.Margin = New-Object System.Windows.Thickness(4,0,4,0)
-                $btnAct.Tag = $portId
+                $btnAct.Content = L "Activate"; $btnAct.Style = $win.FindResource("GoldBtn")
+                $btnAct.Height = 30; $btnAct.Padding = New-Object System.Windows.Thickness(12,0,12,0); $btnAct.FontSize = 12
+                $btnAct.Margin = New-Object System.Windows.Thickness(4,0,4,0); $btnAct.Tag = $portId
                 $btnAct.Add_Click({
                     $id = [string]$this.Tag
                     $App.ActivePort = $id
                     Save-AppCfg
+                    Sync-GameDirToPort $App.Ports[$id] $App.GameDir
                     [void](Sync-PortMod $App.Ports[$id] $App.Mode $App.Font -FullCopy)
+                    $App.ActiveSchema = Get-DynamicPortSchema $App.Ports[$id]
                     Refresh-All
                     $UI["TxtStatus"].Text = "$(L 'Activated') $(Get-PortDisplayName $id)"
                 })
                 [void]$acts.Children.Add($btnAct)
             }
-
             $btnDir = New-Object System.Windows.Controls.Button
-            $btnDir.Content = L "OpenDir"
-            $btnDir.Style = $win.FindResource("GhostBtn")
-            $btnDir.Margin = New-Object System.Windows.Thickness(4,0,0,0)
-            $btnDir.Tag = $installedPath
+            $btnDir.Content = L "OpenDir"; $btnDir.Style = $win.FindResource("GhostBtn")
+            $btnDir.Margin = New-Object System.Windows.Thickness(4,0,0,0); $btnDir.Tag = $installedPath
             $btnDir.Add_Click({ Start-Process explorer.exe ([string]$this.Tag) })
             [void]$acts.Children.Add($btnDir)
         } else {
             if (-not $entry.IsCustom) {
                 $btnDl = New-Object System.Windows.Controls.Button
-                $btnDl.Content = L "Download"
-                $btnDl.Style = $win.FindResource("GoldBtn")
-                $btnDl.Height = 30
-                $btnDl.Padding = New-Object System.Windows.Thickness(13,0,13,0)
-                $btnDl.FontSize = 12
-                $btnDl.IsEnabled = (-not $App.Downloading)
-                $btnDl.Margin = New-Object System.Windows.Thickness(4,0,4,0)
+                $btnDl.Content = L "Download"; $btnDl.Style = $win.FindResource("GoldBtn")
+                $btnDl.Height = 30; $btnDl.Padding = New-Object System.Windows.Thickness(13,0,13,0); $btnDl.FontSize = 12
+                $btnDl.IsEnabled = (-not $App.Downloading); $btnDl.Margin = New-Object System.Windows.Thickness(4,0,4,0)
                 $btnDl.Tag = $entry
                 $btnDl.Add_Click({ Start-PortDownload $this.Tag })
                 [void]$acts.Children.Add($btnDl)
             }
             $btnLoc = New-Object System.Windows.Controls.Button
-            $btnLoc.Content = L "Locate"
-            $btnLoc.Style = $win.FindResource("GhostBtn")
-            $btnLoc.Margin = New-Object System.Windows.Thickness(4,0,0,0)
-            $btnLoc.Tag = $portId
+            $btnLoc.Content = L "Locate"; $btnLoc.Style = $win.FindResource("GhostBtn")
+            $btnLoc.Margin = New-Object System.Windows.Thickness(4,0,0,0); $btnLoc.Tag = $portId
             $btnLoc.Add_Click({
                 $id = [string]$this.Tag
                 $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
@@ -1120,7 +1370,9 @@ function Render-PortsList {
                     $App.Ports[$id] = $dlg.SelectedPath
                     $App.ActivePort = $id
                     Save-AppCfg
+                    Sync-GameDirToPort $dlg.SelectedPath $App.GameDir
                     [void](Sync-PortMod $dlg.SelectedPath $App.Mode $App.Font -FullCopy)
+                    $App.ActiveSchema = Get-DynamicPortSchema $dlg.SelectedPath
                     Refresh-All
                     $UI["TxtStatus"].Text = "$(L 'Activated') $(Get-PortDisplayName $id)"
                 }
@@ -1130,7 +1382,6 @@ function Render-PortsList {
 
         [System.Windows.Controls.Grid]::SetColumn($acts, 3)
         [void]$grid.Children.Add($acts)
-
         $card.Child = $grid
         [void]$UI["PortsStack"].Children.Add($card)
     }
@@ -1144,11 +1395,12 @@ function Start-PortDownload($entry) {
     $UI["TxtDlLabel"].Text = "$(L 'Downloading') $($entry.Name) ($($entry.Repo))..."
     Render-PortsList
 
+    $existingPaths = @($App.Ports.Values)
     $shared = [hashtable]::Synchronized(@{ Pct = 0; Msg = ""; Done = $false; Err = ""; OutDir = (Join-Path $PortsRoot $entry.Id) })
     $rs = [runspacefactory]::CreateRunspace()
     $rs.Open()
     $ps = [powershell]::Create().AddScript({
-        param($repo, $hint, $destDir, $sh)
+        param($repo, $hint, $destDir, $donors, $sh)
         try {
             [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
             Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -1191,12 +1443,40 @@ function Start-PortDownload($entry) {
             Copy-Item "$copyFrom\*" $destDir -Recurse -Force
             Remove-Item $tmpZip -Force -ErrorAction SilentlyContinue
             Remove-Item $tmpExt -Recurse -Force -ErrorAction SilentlyContinue
+
+            $exeDir = if (Test-Path (Join-Path $destDir "bin\larp.exe")) { Join-Path $destDir "bin" } else { $destDir }
+            $allDonors = @("P:\pi agents\Projects\vodka") + $donors
+            foreach ($rt in @("D3D12","dlss","fsr","streamline","xess","mfg","shader-replace")) {
+                $dstRt = Join-Path $exeDir $rt
+                if (-not (Test-Path $dstRt)) {
+                    foreach ($dn in $allDonors) {
+                        if (-not $dn) { continue }
+                        foreach ($cand in @((Join-Path $dn $rt), (Join-Path $dn "bin\$rt"), (Join-Path $dn "target\$rt"), (Join-Path $dn "target\release\$rt"))) {
+                            if (Test-Path $cand) { Copy-Item $cand $dstRt -Recurse -Force -ErrorAction SilentlyContinue; break }
+                        }
+                        if (Test-Path $dstRt) { break }
+                    }
+                }
+            }
+            if (-not (Test-Path (Join-Path $exeDir "SDL3.dll"))) {
+                foreach ($dn in $allDonors) {
+                    if (-not $dn) { continue }
+                    foreach ($cand in @((Join-Path $dn "SDL3.dll"), (Join-Path $dn "bin\SDL3.dll"), (Join-Path $dn "target\release\SDL3.dll"))) {
+                        if (Test-Path $cand) { Copy-Item $cand (Join-Path $exeDir "SDL3.dll") -Force -ErrorAction SilentlyContinue; break }
+                    }
+                    if (Test-Path (Join-Path $exeDir "SDL3.dll")) { break }
+                }
+            }
+            $getRt = Join-Path $destDir "scripts\get-runtimes.ps1"
+            if (((-not (Test-Path (Join-Path $exeDir "SDL3.dll"))) -or (-not (Test-Path (Join-Path $exeDir "D3D12\D3D12Core.dll")))) -and (Test-Path $getRt)) {
+                & powershell -NoProfile -ExecutionPolicy Bypass -File $getRt -Destination $exeDir | Out-Null
+            }
         } catch {
             $sh.Err = $_.Exception.Message
         } finally {
             $sh.Done = $true
         }
-    }).AddArgument($entry.Repo).AddArgument($entry.AssetHint).AddArgument($shared.OutDir).AddArgument($shared)
+    }).AddArgument($entry.Repo).AddArgument($entry.AssetHint).AddArgument($shared.OutDir).AddArgument($existingPaths).AddArgument($shared)
     $ps.Runspace = $rs
     $handle = $ps.BeginInvoke()
 
@@ -1227,7 +1507,9 @@ function Start-PortDownload($entry) {
                 $App.Ports[$id] = $sh.OutDir
                 $App.ActivePort = $id
                 Save-AppCfg
+                Sync-GameDirToPort $sh.OutDir $App.GameDir
                 [void](Sync-PortMod $sh.OutDir $App.Mode $App.Font -FullCopy)
+                $App.ActiveSchema = Get-DynamicPortSchema $sh.OutDir
                 $UI["TxtStatus"].Text = "$(L 'Activated') $($ctx.Entry.Name)"
             }
             Refresh-All
@@ -1237,29 +1519,28 @@ function Start-PortDownload($entry) {
 }
 
 function Update-FontPreviewImage {
-    if (-not $App.FullBmp) { return }
     $UI["BtnViewSlice"].Tag = if (-not $App.FontFullCmp) { "Selected" } else { "" }
     $UI["BtnViewAll"].Tag   = if ($App.FontFullCmp) { "Selected" } else { "" }
 
-    if (-not $App.FontFullCmp -and $FONT_META.ContainsKey($App.Font)) {
-        $y = $FONT_META[$App.Font].CropY
-        $rect = New-Object System.Windows.Int32Rect(44, $y, 1192, 196)
-        $UI["ImgFontView"].Source = New-Object System.Windows.Media.Imaging.CroppedBitmap($App.FullBmp, $rect)
+    $targetPng = if ($App.FontFullCmp) {
+        Join-Path $PreviewsDir "compare_all.png"
     } else {
-        $rect = New-Object System.Windows.Int32Rect(36, 128, 1208, 826)
-        $UI["ImgFontView"].Source = New-Object System.Windows.Media.Imaging.CroppedBitmap($App.FullBmp, $rect)
+        $p = Join-Path $PreviewsDir "$($App.Font).png"
+        if (Test-Path $p) { $p } else { Join-Path $PreviewsDir "compare_all.png" }
     }
+    if (-not (Test-Path $targetPng)) { $targetPng = Join-Path $RootDir "font_preview.png" }
+    $bmp = Load-BitmapSafe $targetPng
+    if ($bmp) { $UI["ImgFontView"].Source = $bmp }
 }
 
 function Render-FontsList {
     $UI["FontsStack"].Children.Clear()
-    $bc = [System.Windows.Media.BrushConverter]::new()
     $fontsDir = Join-Path $LocalModsDir "arabic_data\fonts"
     if (-not (Test-Path $fontsDir)) { return }
 
     foreach ($f in (Get-ChildItem $fontsDir -Filter "ar_font_*.bin" | Sort-Object Name)) {
         $id = $f.BaseName -replace '^ar_font_',''
-        $title = if ($FONT_META.ContainsKey($id)) { $FONT_META[$id].Title } else { ($id -replace '_',' ').ToUpper() }
+        $title = if ($FONT_TITLES.ContainsKey($id)) { $FONT_TITLES[$id] } else { ($id -replace '_',' ').ToUpper() }
         $isAct = ($App.Font -eq $id)
 
         $btn = New-Object System.Windows.Controls.Button
@@ -1273,20 +1554,18 @@ function Render-FontsList {
         $g = New-Object System.Windows.Controls.Grid
         $g.FlowDirection = "LeftToRight"
         $t = New-Object System.Windows.Controls.TextBlock
-        $t.Text = $title
-        $t.FontSize = 12.5
-        $t.VerticalAlignment = "Center"
+        $t.Text = $title; $t.FontSize = 12.5; $t.VerticalAlignment = "Center"
         [void]$g.Children.Add($t)
 
         $btn.Content = $g
         $btn.Add_Click({
             $fid = [string]$this.DataContext
             $App.Font = $fid
+            $App.FontFullCmp = $false
             Save-AppCfg
             $pd = Get-ActivePortDir
             if ($pd) { [void](Sync-PortMod $pd $App.Mode $App.Font) }
             Render-FontsList
-            Update-FontPreviewImage
             $UI["TxtStatus"].Text = "$(L 'FontApplied') $fid"
         })
         [void]$UI["FontsStack"].Children.Add($btn)
@@ -1296,55 +1575,87 @@ function Render-FontsList {
 
 function Read-PortValues {
     $vals = @{}
-    foreach ($it in $SchemaList) {
-        $vals[$it.key] = $it.choices[0]
-    }
-    foreach ($it in ($SchemaList | Where-Object { $_.target -ne "ini" })) {
-        $ck = "launch_$($it.key)"
-        if ($App.Cfg[$ck]) { $vals[$it.key] = $App.Cfg[$ck] }
-    }
-    $ini = Find-SettingsIni (Get-ActivePortDir)
-    if ($ini -and (Test-Path $ini)) {
-        foreach ($line in Get-Content $ini) {
-            if ($line -match '^\s*([^;#=\[\]]+?)\s*=\s*([^;#]+)$') {
-                $k = $matches[1].Trim()
-                $v = $matches[2].Trim()
-                if ($vals.ContainsKey($k)) { $vals[$k] = $v }
+    $fileMaps = @{}
+    $uniqueFiles = @($App.ActiveSchema | Where-Object { $_.file -and $_.target -in @("ini","settings","options","launcher") } | ForEach-Object { $_.file } | Select-Object -Unique)
+    foreach ($fp in $uniqueFiles) {
+        $m = @{}
+        if (Test-Path $fp) {
+            foreach ($line in Get-Content $fp) {
+                if ($line -match '^\s*([^;#=\[\]]+?)\s*=\s*([^;#]+)$') {
+                    $m[$matches[1].Trim()] = $matches[2].Trim()
+                }
             }
+        }
+        $fileMaps[$fp] = $m
+    }
+
+    foreach ($it in $App.ActiveSchema) {
+        $u = $it.uid
+        $vals[$u] = $it.choices[0]
+        if ($it.target -in @("launch","launch_res","cmd_console")) {
+            $ck = "launch_$($App.ActivePort)_$($it.key)"
+            if ($App.Cfg[$ck]) { $vals[$u] = $App.Cfg[$ck] }
+            elseif ($App.Cfg["launch_$($it.key)"]) { $vals[$u] = $App.Cfg["launch_$($it.key)"] }
+        } elseif ($it.target -eq "launcher_console") {
+            if ($it.file -and (Test-Path $it.file)) {
+                $first = (Get-Content $it.file -TotalCount 1).Trim()
+                if ($first -in @("series-x","series-s")) { $vals[$u] = $first }
+            }
+        } elseif ($it.file -and $fileMaps.ContainsKey($it.file)) {
+            $fm = $fileMaps[$it.file]
+            if ($fm.ContainsKey($it.key)) { $vals[$u] = $fm[$it.key] }
         }
     }
     return $vals
 }
 
 function Write-SingleSetting($item, [string]$newVal) {
-    if ($item.target -ne "ini") {
+    if ($item.target -in @("launch","launch_res","cmd_console")) {
+        $App.Cfg["launch_$($App.ActivePort)_$($item.key)"] = $newVal
         $App.Cfg["launch_$($item.key)"] = $newVal
         Save-AppCfg
         $UI["TxtStatus"].Text = "$(L 'Saved') $($item.key) = $newVal"
         return
     }
-    $ini = Find-SettingsIni (Get-ActivePortDir)
-    if (-not $ini) { return }
-    $raw = if (Test-Path $ini) { Get-Content $ini -Raw } else { "[picture]`r`n" }
+    if ($item.target -eq "launcher_console") {
+        $fp = $item.file
+        $lines = if (Test-Path $fp) { @(Get-Content $fp) } else { @("series-x") }
+        if ($lines.Count -eq 0) { $lines = @($newVal) } else { $lines[0] = $newVal }
+        [IO.File]::WriteAllLines($fp, [string[]]$lines, [Text.UTF8Encoding]::new($false))
+        $UI["TxtStatus"].Text = "$(L 'Saved') $($item.key) = $newVal"
+        return
+    }
+    $fp = $item.file
+    if (-not $fp) { return }
+    New-Item -ItemType Directory -Force -Path (Split-Path $fp -Parent) | Out-Null
+    if ($item.target -eq "launcher" -and -not (Test-Path $fp)) {
+        [IO.File]::WriteAllText($fp, "series-x`r`n", [Text.UTF8Encoding]::new($false))
+    }
+    $raw = if (Test-Path $fp) { Get-Content $fp -Raw } else { if ($item.target -in @("ini","settings")) { "[picture]`r`n" } else { "" } }
     $esc = [regex]::Escape($item.key)
     if ($raw -match "(?m)^\s*$esc\s*=") {
         $raw = [regex]::Replace($raw, "(?m)^\s*$esc\s*=.*", "$($item.key) = $newVal")
     } else {
         $raw = $raw.TrimEnd() + "`r`n$($item.key) = $newVal`r`n"
     }
-    Set-Content -LiteralPath $ini -Value $raw -NoNewline -Encoding UTF8
+    [IO.File]::WriteAllText($fp, $raw, [Text.UTF8Encoding]::new($false))
     $UI["TxtStatus"].Text = "$(L 'Saved') $($item.key) = $newVal"
 }
 
 function Render-SettingsTable {
     $UI["SettingsStack"].Children.Clear()
     $bc = [System.Windows.Media.BrushConverter]::new()
+    if ($App.ActiveSchema.Count -eq 0) {
+        $App.ActiveSchema = Get-DynamicPortSchema (Get-ActivePortDir)
+    }
     $vals = Read-PortValues
     $q = $UI["TxtSearchSet"].Text.Trim().ToLowerInvariant()
     $isAr = ($App.Lang -eq "ar")
+    $pName = Get-PortDisplayName $App.ActivePort
+    $UI["TxtSetHdr"].Text = "$((L 'SetHdr'))  ·  $pName  ·  $($App.ActiveSchema.Count)"
 
     $idx = 0
-    foreach ($it in $SchemaList) {
+    foreach ($it in $App.ActiveSchema) {
         if ($App.SetCat -ne "all" -and $it.cat -ne $App.SetCat) { continue }
         $lbl = if ($isAr) { $it.label_ar } else { $it.label_en }
         if ($q -and ($lbl.ToLowerInvariant() -notlike "*$q*") -and ($it.key.ToLowerInvariant() -notlike "*$q*")) { continue }
@@ -1361,21 +1672,15 @@ function Render-SettingsTable {
         [void]$g.ColumnDefinitions.Add($c0); [void]$g.ColumnDefinitions.Add($c1)
 
         $sp = New-Object System.Windows.Controls.StackPanel
-        $sp.Orientation = "Horizontal"
-        $sp.VerticalAlignment = "Center"
+        $sp.Orientation = "Horizontal"; $sp.VerticalAlignment = "Center"
 
         $t1 = New-Object System.Windows.Controls.TextBlock
-        $t1.Text = $lbl
-        $t1.FontSize = 12.5
-        $t1.Foreground = $bc.ConvertFromString("#E5E9F0")
+        $t1.Text = $lbl; $t1.FontSize = 12.5; $t1.Foreground = $bc.ConvertFromString("#E5E9F0")
         [void]$sp.Children.Add($t1)
 
         $t2 = New-Object System.Windows.Controls.TextBlock
-        $t2.Text = $it.key
-        $t2.FontSize = 11
-        $t2.Foreground = $bc.ConvertFromString("#596273")
-        $t2.Margin = New-Object System.Windows.Thickness(8, 1, 8, 0)
-        $t2.FlowDirection = "LeftToRight"
+        $t2.Text = $it.key; $t2.FontSize = 11; $t2.Foreground = $bc.ConvertFromString("#596273")
+        $t2.Margin = New-Object System.Windows.Thickness(8, 1, 8, 0); $t2.FlowDirection = "LeftToRight"
         [void]$sp.Children.Add($t2)
 
         [System.Windows.Controls.Grid]::SetColumn($sp, 0)
@@ -1383,7 +1688,7 @@ function Render-SettingsTable {
 
         $cmb = New-Object System.Windows.Controls.ComboBox
         $cmb.FlowDirection = "LeftToRight"
-        $curVal = $vals[$it.key]
+        $curVal = $vals[$it.uid]
         foreach ($ch in $it.choices) {
             $ci = New-Object System.Windows.Controls.ComboBoxItem
             $ci.Content = [string]$ch
@@ -1411,6 +1716,8 @@ function Refresh-All {
     $dir = if ($isAr) { [System.Windows.FlowDirection]::RightToLeft } else { [System.Windows.FlowDirection]::LeftToRight }
     $UI["BodyGrid"].FlowDirection = $dir
     $UI["FooterBar"].FlowDirection = $dir
+    $UI["TitleStack"].FlowDirection = $dir
+    $UI["TxtTitle"].FlowDirection = $dir
 
     $win.Title                    = L "Title"
     $UI["TxtTitle"].Text          = L "Title"
@@ -1443,7 +1750,8 @@ function Refresh-All {
     $UI["BtnViewAll"].Content     = L "ViewAll"
     $UI["BtnImportFont"].Content  = L "ImportFont"
 
-    $UI["TxtSetHdr"].Text         = "$((L 'SetHdr')) ($($SchemaList.Count))"
+    $pName = Get-PortDisplayName $App.ActivePort
+    $UI["TxtSetHdr"].Text         = "$((L 'SetHdr'))  ·  $pName  ·  $($App.ActiveSchema.Count)"
     $UI["TxtSearchHint"].Text     = L "SearchPh"
     $UI["TxtSearchHint"].Visibility = if ($UI["TxtSearchSet"].Text) { "Collapsed" } else { "Visible" }
     $UI["BtnResetSet"].Content    = L "ResetDef"
@@ -1490,7 +1798,6 @@ $UI["BtnLang"].Add_Click({
     $App.Lang = if ($App.Lang -eq "ar") { "en" } else { "ar" }
     Save-AppCfg
     Refresh-All
-    $UI["TxtStatus"].Text = L "Ready"
 })
 
 $UI["NavPorts"].Add_Click({ Switch-View "ViewPorts" $UI["NavPorts"] })
@@ -1503,6 +1810,7 @@ $UI["BtnBrowseGame"].Add_Click({
     if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
         $App.GameDir = $dlg.SelectedPath
         Save-AppCfg
+        Sync-GameDirToPort (Get-ActivePortDir) $App.GameDir
         Refresh-All
     }
 })
@@ -1527,7 +1835,9 @@ $UI["BtnAddCustomPort"].Add_Click({
         $App.Ports[$cid] = $dlg.SelectedPath
         $App.ActivePort = $cid
         Save-AppCfg
+        Sync-GameDirToPort $dlg.SelectedPath $App.GameDir
         [void](Sync-PortMod $dlg.SelectedPath $App.Mode $App.Font -FullCopy)
+        $App.ActiveSchema = Get-DynamicPortSchema $dlg.SelectedPath
         Refresh-All
         $UI["TxtStatus"].Text = "$(L 'Activated') $leaf"
     }
@@ -1556,11 +1866,13 @@ $UI["BtnImportFont"].Add_Click({
             $baseLaf = Join-Path $fontsDir "ar_font_ibm_plex.bin"
             $p = Start-Process -FilePath "python" -ArgumentList "`"$builder`" --base-laf1 `"$baseLaf`" --regular `"$file`" --bold `"$file`" --out `"$outBin`"" -NoNewWindow -Wait -PassThru
             if ($p.ExitCode -ne 0) { throw "Font build failed ($($p.ExitCode))" }
+            Generate-CustomFontPreview $file ($stem -replace '_',' ').ToUpper() (Join-Path $PreviewsDir "$stem.png")
         } finally {
             $UI["BtnImportFont"].IsEnabled = $true
         }
     }
     $App.Font = $stem
+    $App.FontFullCmp = $false
     Save-AppCfg
     $pd = Get-ActivePortDir
     if ($pd) { [void](Sync-PortMod $pd $App.Mode $stem -FullCopy) }
@@ -1587,9 +1899,10 @@ $UI["TxtSearchSet"].Add_TextChanged({
 })
 
 $UI["BtnResetSet"].Add_Click({
-    $ini = Find-SettingsIni (Get-ActivePortDir)
+    $pd = Get-ActivePortDir
+    $ini = Resolve-PortDataSettingsIni $pd
     if ($ini -and (Test-Path $ini)) {
-        Set-Content -LiteralPath $ini -Value "[picture]`r`n" -Encoding UTF8
+        [IO.File]::WriteAllText($ini, "[picture]`r`n", [Text.UTF8Encoding]::new($false))
     }
     $keysToRemove = @($App.Cfg.Keys | Where-Object { $_ -like "launch_*" })
     foreach ($k in $keysToRemove) { [void]$App.Cfg.Remove($k) }
@@ -1599,70 +1912,131 @@ $UI["BtnResetSet"].Add_Click({
 })
 
 $UI["BtnOpenIni"].Add_Click({
-    $ini = Find-SettingsIni (Get-ActivePortDir)
-    if ($ini -and (Test-Path $ini)) { Start-Process notepad.exe $ini }
+    $pd = Get-ActivePortDir
+    $opt = Join-Path $pd "options.ini"
+    $target = if (Test-Path $opt) { $opt } else { Resolve-PortDataSettingsIni $pd }
+    if ($target -and (Test-Path $target)) { Start-Process notepad.exe $target }
 })
+
 $UI["BtnPlay"].Add_Click({
     $pd = Get-ActivePortDir
-    if (-not $pd) { Switch-View "ViewPorts" $UI["NavPorts"]; return }
-    [void](Sync-PortMod $pd $App.Mode $App.Font)
-    $env:LARP_GAME_LANGUAGE = if ($App.Mode -eq "full") { "fr-FR" } else { "en-US" }
-    $envMap = @{
-        "launch_resolution"           = "LARP_RESOLUTION"
-        "launch_kept_mips_mb"         = "LARP_KEPT_MIPS_MB"
-        "launch_dstorage_cache_gb"    = "LARP_DSTORAGE_CACHE_GB"
-        "launch_async_compute"        = "LARP_ASYNC_COMPUTE"
-        "launch_vsync"                = "LARP_VSYNC"
-        "launch_allow_tearing"        = "LARP_NO_TEARING"
-        "launch_ultrawide"            = "LARP_ULTRAWIDE"
-        "launch_dlss_preset"          = "LARP_DLSS_PRESET"
-        "launch_rt"                   = "LARP_RT"
-        "launch_lazy_pipelines"       = "LARP_LAZY_PIPELINES"
-        "launch_perf_overlay"         = "LARP_PERF_OVERLAY"
-        "launch_hide_pipeline_banner" = "LARP_HIDE_PIPELINE_BANNER"
-    }
-    foreach ($kv in $envMap.GetEnumerator()) {
-        $v = $App.Cfg[$kv.Key]
-        if ($v -and $v -notin @("default","auto")) {
-            if ($kv.Key -eq "launch_allow_tearing") {
-                [Environment]::SetEnvironmentVariable("LARP_NO_TEARING", $(if ($v -eq "true") { "0" } else { "1" }), "Process")
-            } elseif ($v -in @("true","false")) {
-                [Environment]::SetEnvironmentVariable($kv.Value, $(if ($v -eq "true") { "1" } else { "0" }), "Process")
-            } else {
-                [Environment]::SetEnvironmentVariable($kv.Value, $v, "Process")
-            }
-        }
-    }
-    $coreExe = @(
-        (Join-Path $pd "target\release\vodka.exe"),
-        (Join-Path $pd "target\release\larp.exe"),
-        (Join-Path $pd "vodka.exe"),
-        (Join-Path $pd "larp.exe")
-    ) | Where-Object { Test-Path $_ } | Select-Object -First 1
-
-    $guiLauncher = @(
-        (Join-Path $pd "vodka-launcher.exe"),
-        (Join-Path $pd "larp-launcher.exe"),
-        (Join-Path $pd "LarpCity.exe")
-    ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $pd -or -not (Test-Path $pd)) { Switch-View "ViewPorts" $UI["NavPorts"]; return }
 
     $gameExe = if ($App.GameDir) { Join-Path $App.GameDir "game_scarlett_master.exe" } else { "" }
-    if ($coreExe -and $gameExe -and (Test-Path $gameExe)) {
-        $console = if ($App.Cfg["launch_console"]) { $App.Cfg["launch_console"] } else { "series-x" }
-        $cli = "run --execute --console $console"
-        if ($App.Cfg["launch_card_budget"] -and $App.Cfg["launch_card_budget"] -ne "auto") { $cli += " --card-budget $($App.Cfg['launch_card_budget'])" }
-        if ($App.Cfg["launch_stream_budget"] -and $App.Cfg["launch_stream_budget"] -ne "auto") { $cli += " --stream-budget $($App.Cfg['launch_stream_budget'])" }
-        $cli += " `"$gameExe`""
-        if ($App.Cfg["launch_skip_intro"] -ne "false") { $cli += " -- -skipintro" }
-        Start-Process -FilePath $coreExe -ArgumentList $cli -WorkingDirectory (Split-Path $coreExe)
-        $UI["TxtStatus"].Text = "$(L 'Play'): $(Get-PortDisplayName $App.ActivePort)"
-    } elseif ($guiLauncher) {
-        Start-Process -FilePath $guiLauncher -WorkingDirectory $pd
-        $UI["TxtStatus"].Text = "$(L 'Play'): $(Split-Path $guiLauncher -Leaf)"
-    } else {
+    if (-not $gameExe -or -not (Test-Path $gameExe)) {
         $UI["TxtStatus"].Text = L "NeedGame"
         Switch-View "ViewPorts" $UI["NavPorts"]
+        return
     }
+
+    Sync-GameDirToPort $pd $App.GameDir
+    Provision-PortRuntimes $pd @($App.Ports.Values)
+    [void](Sync-PortMod $pd $App.Mode $App.Font)
+
+    $sxCmd = Join-Path $pd "series-x.cmd"
+    $ssCmd = Join-Path $pd "series-s.cmd"
+    if (Test-Path $sxCmd) {
+        $cKey = "launch_$($App.ActivePort)_console"
+        $useS = ($App.Cfg[$cKey] -eq "series-s")
+        $own = Join-Path $pd "launcher.ini"
+        if (Test-Path $own) {
+            $first = (Get-Content $own -TotalCount 1).Trim()
+            if ($first -eq "series-s") { $useS = $true }
+        }
+        $cmdToRun = if ($useS -and (Test-Path $ssCmd)) { $ssCmd } else { $sxCmd }
+        Start-Process -FilePath $cmdToRun -WorkingDirectory $pd
+        $UI["TxtStatus"].Text = "$(L 'Play'): $(Get-PortDisplayName $App.ActivePort)"
+        return
+    }
+
+    $info = Get-PortExeInfo $pd
+    if (-not $info) { return }
+    $coreExe = $info.Exe
+    $exeDir  = $info.ExeDir
+    $rtBase  = if (Test-Path (Join-Path $exeDir "SDL3.dll")) { $exeDir } else { $pd }
+
+    $cacheDir = ""
+    $pv = Join-Path $pd "Play-Vodka.cmd"
+    if (Test-Path $pv) {
+        $pvRaw = Get-Content $pv -Raw
+        if ($pvRaw -match 'LARP_CACHE_DIR=([^"\r\n]+)') { $cacheDir = $matches[1].Trim() }
+    }
+    if (-not $cacheDir) {
+        $cacheDir = if (Test-Path "P:\larp-cache\pipelines") { "P:\larp-cache" } else { Join-Path $pd "cache" }
+    }
+    $dataDir = Split-Path (Split-Path (Resolve-PortDataSettingsIni $pd) -Parent) -Parent
+
+    $shaderRep = ""
+    foreach ($srCand in @((Join-Path $pd "target\shader-replace"), (Join-Path $exeDir "shader-replace"), (Join-Path $pd "shader-replace"))) {
+        if (Test-Path $srCand) { $shaderRep = $srCand; break }
+    }
+    if (-not $shaderRep) {
+        $shaderRep = Join-Path $exeDir "shader-replace"
+        New-Item -ItemType Directory -Force -Path $shaderRep | Out-Null
+    }
+
+    $pfx = "launch_$($App.ActivePort)_"
+    $getOpt = { param($k, $d) if ($App.Cfg["$pfx$k"]) { $App.Cfg["$pfx$k"] } elseif ($App.Cfg["launch_$k"]) { $App.Cfg["launch_$k"] } else { $d } }
+    $console  = & $getOpt "console" "series-x"
+    $cardB    = & $getOpt "card_budget" "auto"
+    $streamB  = & $getOpt "stream_budget" "auto"
+    $keptMips = & $getOpt "kept_mips_mb" "auto"
+    $dsCap    = & $getOpt "dstorage_cache_gb" "auto"
+    $skipInt  = & $getOpt "skip_intro" "true"
+    $asyncC   = & $getOpt "async_compute" "true"
+    $vsyncOpt = & $getOpt "vsync" "false"
+    $tearOpt  = & $getOpt "allow_tearing" "true"
+    $uwideOpt = & $getOpt "ultrawide" "false"
+    $dlssP    = & $getOpt "dlss_preset" "default"
+    $rtOpt    = & $getOpt "rt" "default"
+    $lazyP    = & $getOpt "lazy_pipelines" "false"
+    $perfO    = & $getOpt "perf_overlay" "false"
+    $hideB    = & $getOpt "hide_pipeline_banner" "false"
+    $useMfg   = & $getOpt "use_mfg_unlocker" "false"
+    $resOpt   = & $getOpt "resolution" "default"
+
+    $cliArgs = "run `"$gameExe`" --console $console --execute"
+    if ($streamB -and $streamB -ne "auto") { $cliArgs += " --stream-budget $streamB" }
+    if ($cardB -and $cardB -ne "auto")     { $cliArgs += " --card-budget $cardB" }
+    if ($skipInt -eq "true")               { $cliArgs += " -- -skipToIIS" }
+
+    $runCmdPath = Join-Path $pd "Run_Port_Arabic.cmd"
+    $cmdLines = @(
+        "@echo off",
+        "setlocal",
+        "set `"VICTORY_ARABIC_PACK=`"",
+        "set `"LARP_CACHE_DIR=$cacheDir`"",
+        "set `"LARP_DATA_DIR=$dataDir`"",
+        "set `"LARP_DLSS_PATH=$rtBase\dlss`"",
+        "set `"LARP_FSR_PATH=$rtBase\fsr`"",
+        "set `"LARP_STREAMLINE_DIR=$rtBase\streamline`"",
+        "set `"LARP_XESS_PATH=$rtBase\xess`"",
+        "set `"LARP_SDL_PATH=$rtBase`""
+    )
+    if ($shaderRep)                         { $cmdLines += "set `"LARP_SHADER_REPLACE=$shaderRep`"" }
+    if ($useMfg -ne "true")                 { $cmdLines += "set `"LARP_MFG_UNLOCKER=`"" }
+    if ($keptMips -and $keptMips -ne "auto"){ $cmdLines += "set `"LARP_KEPT_MIPS_MB=$keptMips`"" }
+    if ($dsCap -and $dsCap -ne "auto")      { $cmdLines += "set `"LARP_DSTORAGE_CACHE_GB=$dsCap`"" }
+    if ($resOpt -and $resOpt -ne "default") { $cmdLines += "set `"LARP_RESOLUTION=$resOpt`"" }
+    if ($dlssP -and $dlssP -ne "default")   { $cmdLines += "set `"LARP_DLSS_PRESET=$dlssP`"" }
+    if ($rtOpt -and $rtOpt -ne "default")   { $cmdLines += "set `"LARP_RT=$rtOpt`"" }
+    if ($asyncC -in @("true","false"))      { $cmdLines += "set `"LARP_ASYNC_COMPUTE=$(if ($asyncC -eq 'true'){'1'}else{'0'})`"" }
+    if ($vsyncOpt -eq "true")               { $cmdLines += "set `"LARP_VSYNC=1`"" }
+    if ($tearOpt -eq "false")               { $cmdLines += "set `"LARP_TEARING=0`"" }
+    if ($uwideOpt -eq "true")               { $cmdLines += "set `"LARP_ULTRAWIDE=1`"" }
+    if ($lazyP -eq "true")                  { $cmdLines += "set `"LARP_LAZY_PIPELINES=1`"" }
+    if ($perfO -eq "true")                  { $cmdLines += "set `"LARP_PERF_OVERLAY=1`"" }
+    if ($hideB -eq "true")                  { $cmdLines += "set `"LARP_PIPELINE_BANNER=0`"" }
+
+    $cmdLines += @(
+        "`"$coreExe`" nvprofile >nul 2>nul",
+        "if `"%ERRORLEVEL%`"==`"2`" powershell -NoProfile -Command `"Start-Process -FilePath '$coreExe' -ArgumentList 'nvprofile' -Verb RunAs -Wait`"",
+        "`"$coreExe`" $cliArgs",
+        "if errorlevel 1 pause"
+    )
+    [IO.File]::WriteAllLines($runCmdPath, [string[]]$cmdLines, [Text.UTF8Encoding]::new($false))
+    Start-Process -FilePath $runCmdPath -WorkingDirectory $rtBase
+    $UI["TxtStatus"].Text = "$(L 'Play'): $(Get-PortDisplayName $App.ActivePort)"
 })
 
 $UI["BtnCheckUpd"].Add_Click({
@@ -1753,8 +2127,13 @@ $UI["BtnInstallUpd"].Add_Click({
     })
     $timer.Start()
 })
+
 $initPd = Get-ActivePortDir
-if ($initPd) { [void](Sync-PortMod $initPd $App.Mode $App.Font) }
+if ($initPd) {
+    Sync-GameDirToPort $initPd $App.GameDir
+    [void](Sync-PortMod $initPd $App.Mode $App.Font)
+    $App.ActiveSchema = Get-DynamicPortSchema $initPd
+}
 Refresh-All
 $UI["TxtStatus"].Text = L "Ready"
 [void]$win.ShowDialog()

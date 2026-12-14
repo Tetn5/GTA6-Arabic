@@ -2,4 +2,6 @@
 *.bin
 *.zip
 release/
+ports/
 arabic_paths.cfg
+arabic_launcher.cfg

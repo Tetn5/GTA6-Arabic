@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory=$true)][string]$Action,
     [Parameter(Mandatory=$true)][string]$RootDir,
     [string]$Arg1 = "",
@@ -69,7 +69,6 @@ switch ($Action) {
                 }
             }
 
-            # Handle nested single folder if zip has top-level folder
             $srcCopy = $tmpDir
             $topItems = @(Get-ChildItem $tmpDir)
             if ($topItems.Count -eq 1 -and $topItems[0].PSIsContainer) {
