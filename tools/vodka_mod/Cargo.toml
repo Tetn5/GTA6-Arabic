@@ -1,0 +1,16 @@
+[package]
+name = "gta6_arabic_fr"
+version = "1.0.0"
+edition = "2024"
+description = "VODKA mod that replaces GTA VI (Xbox Series 1.0.2.1) French language with full RTL Arabic + Scaleform GFx Arabic fonts"
+
+[lib]
+name = "gta6_arabic_fr"
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

@@ -1015,7 +1015,17 @@ mod hooks {
         }
         let spk = unsafe { std::ffi::CStr::from_ptr(speaker.cast::<i8>()).to_bytes() };
         let dlg = unsafe { std::ffi::CStr::from_ptr(dialogue.cast::<i8>()).to_bytes() };
-        if !spk.iter().any(|&b| b >= 0x80) && !dlg.iter().any(|&b| b >= 0x80) {
+        let has_arabic = |bytes: &[u8]| -> bool {
+            std::str::from_utf8(bytes).is_ok_and(|s| {
+                s.chars().any(|ch| {
+                    let cp = ch as u32;
+                    (0x0600..=0x06FF).contains(&cp)
+                        || (0xFB50..=0xFDFF).contains(&cp)
+                        || (0xFE70..=0xFEFF).contains(&cp)
+                })
+            })
+        };
+        if !has_arabic(spk) && !has_arabic(dlg) {
             return call_orig();
         }
 
