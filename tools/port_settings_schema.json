@@ -1,0 +1,1930 @@
+[
+  {
+    "key": "console",
+    "target": "launch",
+    "cat": "launch",
+    "label_en": "Console Profile",
+    "label_ar": "منصة المحاكاة (Console)",
+    "choices": [
+      "series-x",
+      "series-s"
+    ]
+  },
+  {
+    "key": "card_budget",
+    "target": "launch",
+    "cat": "launch",
+    "label_en": "VRAM Card Budget (MB)",
+    "label_ar": "ميزانية كرت الشاشة VRAM (MB)",
+    "choices": [
+      "auto",
+      "6144",
+      "7500",
+      "8192",
+      "9500",
+      "10500",
+      "11500",
+      "14000",
+      "16384",
+      "22000"
+    ]
+  },
+  {
+    "key": "stream_budget",
+    "target": "launch",
+    "cat": "launch",
+    "label_en": "Stream Memory Budget (MB)",
+    "label_ar": "ميزانية بث الذاكرة (MB)",
+    "choices": [
+      "auto",
+      "2048",
+      "3000",
+      "4096",
+      "6144",
+      "8192"
+    ]
+  },
+  {
+    "key": "kept_mips_mb",
+    "target": "launch",
+    "cat": "launch",
+    "label_en": "Kept Mips Cache (MB)",
+    "label_ar": "ذاكرة الكساءات المحتفظ بها (MB)",
+    "choices": [
+      "auto",
+      "256",
+      "512",
+      "1024",
+      "2048"
+    ]
+  },
+  {
+    "key": "dstorage_cache_gb",
+    "target": "launch",
+    "cat": "launch",
+    "label_en": "DirectStorage Cache Cap (GB)",
+    "label_ar": "سعة تخزين DirectStorage (GB)",
+    "choices": [
+      "auto",
+      "32",
+      "64",
+      "128",
+      "256"
+    ]
+  },
+  {
+    "key": "skip_intro",
+    "target": "launch",
+    "cat": "launch",
+    "label_en": "Skip Intro Logos",
+    "label_ar": "تخطي مقدمة التشغيل",
+    "choices": [
+      "true",
+      "false"
+    ]
+  },
+  {
+    "key": "async_compute",
+    "target": "launch",
+    "cat": "launch",
+    "label_en": "Host Async Compute Queue",
+    "label_ar": "طابور Async Compute للكرت",
+    "choices": [
+      "true",
+      "false"
+    ]
+  },
+  {
+    "key": "vsync",
+    "target": "launch",
+    "cat": "launch",
+    "label_en": "Vertical Sync (VSync)",
+    "label_ar": "المزامنة العمودية (VSync)",
+    "choices": [
+      "false",
+      "true"
+    ]
+  },
+  {
+    "key": "allow_tearing",
+    "target": "launch",
+    "cat": "launch",
+    "label_en": "Allow Tearing (VRR / G-Sync)",
+    "label_ar": "السماح بـ VRR / التمزق",
+    "choices": [
+      "true",
+      "false"
+    ]
+  },
+  {
+    "key": "ultrawide",
+    "target": "launch",
+    "cat": "launch",
+    "label_en": "Ultrawide Aspect Patches",
+    "label_ar": "دعم الشاشات العريضة (Ultrawide)",
+    "choices": [
+      "false",
+      "true"
+    ]
+  },
+  {
+    "key": "dlss_preset",
+    "target": "launch",
+    "cat": "launch",
+    "label_en": "DLSS Model Preset",
+    "label_ar": "نمط نموذج DLSS",
+    "choices": [
+      "default",
+      "K",
+      "J",
+      "E",
+      "F"
+    ]
+  },
+  {
+    "key": "rt",
+    "target": "launch",
+    "cat": "launch",
+    "label_en": "Host Ray Tracing Override",
+    "label_ar": "وضع تتبع الأشعة للكرت",
+    "choices": [
+      "default",
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "lazy_pipelines",
+    "target": "launch",
+    "cat": "launch",
+    "label_en": "Lazy Pipeline Compilation",
+    "label_ar": "ترجمة الشيدرز عند الطلب",
+    "choices": [
+      "false",
+      "true"
+    ]
+  },
+  {
+    "key": "perf_overlay",
+    "target": "launch",
+    "cat": "launch",
+    "label_en": "Performance Overlay (F9)",
+    "label_ar": "شريط مراقبة الأداء",
+    "choices": [
+      "false",
+      "true"
+    ]
+  },
+  {
+    "key": "hide_pipeline_banner",
+    "target": "launch",
+    "cat": "launch",
+    "label_en": "Hide Pipeline Compile Banner",
+    "label_ar": "إخفاء إشعار بناء الشيدرز",
+    "choices": [
+      "false",
+      "true"
+    ]
+  },
+  {
+    "key": "use_mfg_unlocker",
+    "target": "launch",
+    "cat": "launch",
+    "label_en": "MFG Unlocker (Non-RTX 40/50)",
+    "label_ar": "تفعيل MFG Unlocker",
+    "choices": [
+      "false",
+      "true"
+    ]
+  },
+  {
+    "key": "resolution",
+    "target": "launch_res",
+    "cat": "display",
+    "label_en": "Resolution",
+    "label_ar": "الدقة (Resolution)",
+    "choices": [
+      "default",
+      "3840x2400",
+      "3840x2160",
+      "2560x1600",
+      "2560x1440",
+      "1920x1200",
+      "1920x1080",
+      "1680x1050",
+      "1664x936",
+      "1280x800",
+      "1280x720"
+    ],
+    "env": "LARP_RESOLUTION"
+  },
+  {
+    "key": "display_mode",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Window mode",
+    "label_ar": "وضع النافذة",
+    "choices": [
+      "default",
+      "borderless",
+      "windowed"
+    ],
+    "env": "LARP_DISPLAY_MODE"
+  },
+  {
+    "key": "hdr",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "HDR10",
+    "label_ar": "نطاق HDR10",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": "LARP_HDR"
+  },
+  {
+    "key": "frame_rate",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Frame-rate cap",
+    "label_ar": "سقف الإطارات (FPS)",
+    "choices": [
+      "default",
+      "20",
+      "30",
+      "40",
+      "60"
+    ],
+    "env": "LARP_FRAME_RATE"
+  },
+  {
+    "key": "upscaler",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Upscaler",
+    "label_ar": "تقنية ترقية الدقة",
+    "choices": [
+      "default",
+      "off",
+      "dlss",
+      "fsr",
+      "xess"
+    ],
+    "env": "LARP_UPSCALER"
+  },
+  {
+    "key": "upscaler_mode",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Upscaler mode",
+    "label_ar": "مستوى ترقية الدقة",
+    "choices": [
+      "default",
+      "native",
+      "ultra quality",
+      "quality",
+      "balanced",
+      "performance",
+      "ultra performance"
+    ],
+    "env": "LARP_UPSCALER_SCALE"
+  },
+  {
+    "key": "upscaler_sharpening",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Upscaler sharpening",
+    "label_ar": "حدة الصورة (Sharpening)",
+    "choices": [
+      "default",
+      "off",
+      "0.1",
+      "0.2",
+      "0.3",
+      "0.4",
+      "0.5",
+      "0.6",
+      "0.7",
+      "0.8",
+      "0.9",
+      "1"
+    ],
+    "env": "LARP_SHARPENING"
+  },
+  {
+    "key": "upscaler_sharpener",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "DLSS sharpener",
+    "label_ar": "مرشح الحدة (RCAS / CAS)",
+    "choices": [
+      "default",
+      "rcas",
+      "cas"
+    ],
+    "env": "LARP_SHARPENER"
+  },
+  {
+    "key": "ray_reconstruction",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Ray Reconstruction",
+    "label_ar": "إعادة بناء الأشعة (DLSS RR)",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": "LARP_RR"
+  },
+  {
+    "key": "frame_generation",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Frame generation",
+    "label_ar": "توليد الإطارات (Frame Gen)",
+    "choices": [
+      "default",
+      "off",
+      "2x",
+      "3x",
+      "4x"
+    ],
+    "env": "LARP_FRAME_GENERATION"
+  },
+  {
+    "key": "frame_generator",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Frame generator",
+    "label_ar": "محرك توليد الإطارات",
+    "choices": [
+      "default",
+      "dlss",
+      "fsr",
+      "xess"
+    ],
+    "env": "LARP_FRAME_GENERATOR"
+  },
+  {
+    "key": "reflex",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "NVIDIA Reflex",
+    "label_ar": "تقليل الاستجابة (NVIDIA Reflex)",
+    "choices": [
+      "default",
+      "off",
+      "on",
+      "boost"
+    ],
+    "env": "LARP_REFLEX"
+  },
+  {
+    "key": "texture_detail",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Texture detail",
+    "label_ar": "تفاصيل الكساءات (VRAM)",
+    "choices": [
+      "default",
+      "full",
+      "1 level down",
+      "2 levels down"
+    ],
+    "env": "LARP_TEXTURE_DETAIL"
+  },
+  {
+    "key": "depth_of_field",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Depth of field",
+    "label_ar": "عمق المجال (Depth of Field)",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": "LARP_DEPTH_OF_FIELD"
+  },
+  {
+    "key": "first_person",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "First-person view",
+    "label_ar": "منظور الشخص الأول",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": "LARP_FIRST_PERSON"
+  },
+  {
+    "key": "vignette",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Vignette",
+    "label_ar": "تعتيم الحواف (Vignette)",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": "LARP_VIGNETTE"
+  },
+  {
+    "key": "aim_vignette",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Aim and speed vignette",
+    "label_ar": "تعتيم التصويب والسرعة",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": "LARP_AIM_VIGNETTE"
+  },
+  {
+    "key": "dark_edges",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Dark screen edges",
+    "label_ar": "حواف الشاشة الداكنة",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": "LARP_DARK_EDGES"
+  },
+  {
+    "key": "heat_haze",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Heat haze",
+    "label_ar": "سراب الحرارة (Heat Haze)",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": "LARP_HEAT_HAZE"
+  },
+  {
+    "key": "draw_scale",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Draw distance scale",
+    "label_ar": "مدى الرسم (Draw Scale)",
+    "choices": [
+      "default",
+      "20%",
+      "30%",
+      "40%",
+      "50%",
+      "60%",
+      "70%",
+      "80%",
+      "90%",
+      "100%",
+      "125%",
+      "150%"
+    ],
+    "env": "LARP_DRAW_SCALE"
+  },
+  {
+    "key": "crowd_density",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Crowd density",
+    "label_ar": "كثافة المشاة",
+    "choices": [
+      "default",
+      "0%",
+      "10%",
+      "25%",
+      "40%",
+      "50%",
+      "65%",
+      "75%",
+      "85%",
+      "100%",
+      "125%",
+      "150%"
+    ],
+    "env": "LARP_CROWD_DENSITY"
+  },
+  {
+    "key": "traffic_density",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Traffic density",
+    "label_ar": "كثافة المركبات",
+    "choices": [
+      "default",
+      "0%",
+      "10%",
+      "25%",
+      "40%",
+      "50%",
+      "65%",
+      "75%",
+      "85%",
+      "100%",
+      "125%",
+      "150%"
+    ],
+    "env": "LARP_TRAFFIC_DENSITY"
+  },
+  {
+    "key": "scaling_mode",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Render scale (title's)",
+    "label_ar": "مقياس الرندر الداخلي",
+    "choices": [
+      "default",
+      "1/1",
+      "1/2",
+      "2/3",
+      "3/4",
+      "4/5",
+      "5/6",
+      "7/8",
+      "9/10",
+      "11/12",
+      "14/15",
+      "29/30"
+    ],
+    "env": ""
+  },
+  {
+    "key": "taa",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Temporal anti-aliasing",
+    "label_ar": "مضاد التعرج الزمني (TAA)",
+    "choices": [
+      "default",
+      "0",
+      "1",
+      "2"
+    ],
+    "env": ""
+  },
+  {
+    "key": "motion_blur",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Motion blur",
+    "label_ar": "ضبابية الحركة",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": ""
+  },
+  {
+    "key": "motion_blur_limit",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Motion blur limit",
+    "label_ar": "حد ضبابية الحركة",
+    "choices": [
+      "default",
+      "4",
+      "8",
+      "12",
+      "16",
+      "24",
+      "32"
+    ],
+    "env": ""
+  },
+  {
+    "key": "motion_blur_scale",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Motion blur scale",
+    "label_ar": "شدة ضبابية الحركة",
+    "choices": [
+      "default",
+      "0.25",
+      "0.5",
+      "0.75",
+      "1",
+      "1.5",
+      "2"
+    ],
+    "env": ""
+  },
+  {
+    "key": "gamma",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Gamma",
+    "label_ar": "السطوع (Gamma)",
+    "choices": [
+      "default",
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26",
+      "27",
+      "28",
+      "29",
+      "30"
+    ],
+    "env": ""
+  },
+  {
+    "key": "sync_interval",
+    "target": "ini",
+    "cat": "display",
+    "label_en": "Sync interval",
+    "label_ar": "فاصل المزامنة (Sync Interval)",
+    "choices": [
+      "default",
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "env": ""
+  },
+  {
+    "key": "desired_fps",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Desired frame rate",
+    "label_ar": "معدل الإطارات المستهدف",
+    "choices": [
+      "default",
+      "30",
+      "40",
+      "60"
+    ],
+    "env": ""
+  },
+  {
+    "key": "directional_shadow_quality",
+    "target": "ini",
+    "cat": "shadows_water",
+    "label_en": "Sun shadow quality",
+    "label_ar": "جودة ظلال الشمس",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "global_illumination_quality",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Global illumination quality",
+    "label_ar": "الإضاءة الشاملة (GI)",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "graphics_quality_preset",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Graphics quality preset",
+    "label_ar": "المستوى العام للرسوميات",
+    "choices": [
+      "default",
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "env": ""
+  },
+  {
+    "key": "lighting_quality",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Lighting quality",
+    "label_ar": "جودة الإضاءة",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "local_shadow_quality",
+    "target": "ini",
+    "cat": "shadows_water",
+    "label_en": "Local shadow quality",
+    "label_ar": "جودة الظلال المحلية",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "mirror_quality",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Mirror quality",
+    "label_ar": "جودة المرايا",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "particle_quality",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Particle quality",
+    "label_ar": "جودة الجسيمات",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "reflection_quality",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Reflection quality",
+    "label_ar": "جودة الانعكاسات",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "subsurface_scatter_quality",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Subsurface scattering",
+    "label_ar": "تشتت الضوء تحت السطح (SSS)",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "tessellation",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Tessellation",
+    "label_ar": "التقسيم المضلع (Tessellation)",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "texture_quality",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture quality",
+    "label_ar": "جودة الكساءات العامة",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "volumetrics_quality",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Volumetrics quality",
+    "label_ar": "جودة الضباب والأشعة الحجمية",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "water_quality",
+    "target": "ini",
+    "cat": "shadows_water",
+    "label_en": "Water quality",
+    "label_ar": "جودة المياه",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "async_compute_enabled",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Asynchronous compute",
+    "label_ar": "الحوسبة غير المتزامنة (Async Compute)",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": ""
+  },
+  {
+    "key": "alpha_transmission",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Light through thin surfaces",
+    "label_ar": "نفاذ الضوء عبر الأسطح الرقيقة",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "bvh_quality",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Ray-tracing structure quality",
+    "label_ar": "جودة هياكل تتبع الأشعة (BVH)",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "damage_models_enabled",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Damage models",
+    "label_ar": "نماذج تضرر المركبات",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": ""
+  },
+  {
+    "key": "decal_quality",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Decal quality",
+    "label_ar": "جودة الملصقات والآثار",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "decoration_resolution_shift",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Decoration texture shift",
+    "label_ar": "Decoration texture shift",
+    "choices": [
+      "default",
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "env": ""
+  },
+  {
+    "key": "deepsurface_quality",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Deep surface quality",
+    "label_ar": "تشوه الأسطح العميقة (طين/رمال)",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "directional_screen_space_shadow_quality",
+    "target": "ini",
+    "cat": "shadows_water",
+    "label_en": "Sun screen-space shadows",
+    "label_ar": "ظلال الفضاء الشاشي للشمس",
+    "choices": [
+      "default",
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "env": ""
+  },
+  {
+    "key": "fur_display_quality",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Fur display quality",
+    "label_ar": "جودة الفراء",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "grass_lod",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Grass detail distance",
+    "label_ar": "مسافة تفاصيل العشب",
+    "choices": [
+      "default",
+      "0.25",
+      "0.5",
+      "0.75",
+      "1",
+      "1.5",
+      "2",
+      "4"
+    ],
+    "env": ""
+  },
+  {
+    "key": "hair_gpu_memory_budget",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Hair memory budget",
+    "label_ar": "ميزانية ذاكرة الشعر",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "hair_simulation_quality",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Hair simulation quality",
+    "label_ar": "جودة محاكاة الشعر",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "lod_scale",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Object detail distance",
+    "label_ar": "Object detail distance",
+    "choices": [
+      "default",
+      "0.25",
+      "0.5",
+      "0.75",
+      "1",
+      "1.5",
+      "2",
+      "4"
+    ],
+    "env": ""
+  },
+  {
+    "key": "tex_lod_scale_global",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture distance, all",
+    "label_ar": "Texture distance, all",
+    "choices": [
+      "default",
+      "0.25",
+      "0.5",
+      "0.75",
+      "1",
+      "1.5",
+      "2",
+      "4"
+    ],
+    "env": ""
+  },
+  {
+    "key": "tex_lod_scale_mat_high",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture distance, high mat.",
+    "label_ar": "Texture distance, high mat.",
+    "choices": [
+      "default",
+      "0.0625",
+      "0.125",
+      "0.1875",
+      "0.25",
+      "0.375",
+      "0.5",
+      "1"
+    ],
+    "env": ""
+  },
+  {
+    "key": "tex_lod_scale_mat_med",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture distance, medium mat.",
+    "label_ar": "Texture distance, medium mat.",
+    "choices": [
+      "default",
+      "0.125",
+      "0.25",
+      "0.375",
+      "0.5",
+      "0.75",
+      "1",
+      "2"
+    ],
+    "env": ""
+  },
+  {
+    "key": "tex_lod_scale_mat_low",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture distance, low mat.",
+    "label_ar": "Texture distance, low mat.",
+    "choices": [
+      "default",
+      "0.25",
+      "0.5",
+      "0.75",
+      "1",
+      "1.5",
+      "2",
+      "4"
+    ],
+    "env": ""
+  },
+  {
+    "key": "tex_lod_scale_buildings",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture distance, buildings",
+    "label_ar": "Texture distance, buildings",
+    "choices": [
+      "default",
+      "0.25",
+      "0.5",
+      "0.75",
+      "1",
+      "1.5",
+      "2",
+      "4"
+    ],
+    "env": ""
+  },
+  {
+    "key": "tex_lod_scale_objects",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture distance, objects",
+    "label_ar": "Texture distance, objects",
+    "choices": [
+      "default",
+      "0.25",
+      "0.5",
+      "0.75",
+      "1",
+      "1.5",
+      "2",
+      "4"
+    ],
+    "env": ""
+  },
+  {
+    "key": "tex_lod_scale_hd",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture distance, HD models",
+    "label_ar": "Texture distance, HD models",
+    "choices": [
+      "default",
+      "0.25",
+      "0.5",
+      "0.75",
+      "1",
+      "1.5",
+      "2",
+      "4"
+    ],
+    "env": ""
+  },
+  {
+    "key": "tex_lod_scale_orphan_hd",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture distance, lone HD",
+    "label_ar": "Texture distance, lone HD",
+    "choices": [
+      "default",
+      "0.25",
+      "0.5",
+      "0.75",
+      "1",
+      "1.5",
+      "2",
+      "4"
+    ],
+    "env": ""
+  },
+  {
+    "key": "tex_lod_scale_lod",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture distance, distant",
+    "label_ar": "Texture distance, distant",
+    "choices": [
+      "default",
+      "0.5",
+      "1",
+      "1.5",
+      "2",
+      "3",
+      "4",
+      "8"
+    ],
+    "env": ""
+  },
+  {
+    "key": "tex_lod_scale_slod1",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture distance, far 1",
+    "label_ar": "Texture distance, far 1",
+    "choices": [
+      "default",
+      "1",
+      "2",
+      "3",
+      "4",
+      "6",
+      "8",
+      "16"
+    ],
+    "env": ""
+  },
+  {
+    "key": "tex_lod_scale_slod2",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture distance, far 2",
+    "label_ar": "Texture distance, far 2",
+    "choices": [
+      "default",
+      "2",
+      "4",
+      "6",
+      "8",
+      "12",
+      "16",
+      "32"
+    ],
+    "env": ""
+  },
+  {
+    "key": "tex_lod_scale_slod3",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture distance, far 3",
+    "label_ar": "Texture distance, far 3",
+    "choices": [
+      "default",
+      "4",
+      "8",
+      "12",
+      "16",
+      "24",
+      "32",
+      "64"
+    ],
+    "env": ""
+  },
+  {
+    "key": "tex_lod_scale_slod4",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture distance, far 4",
+    "label_ar": "Texture distance, far 4",
+    "choices": [
+      "default",
+      "8",
+      "16",
+      "24",
+      "32",
+      "48",
+      "64",
+      "128"
+    ],
+    "env": ""
+  },
+  {
+    "key": "small_cull_threshold",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Small object cull size",
+    "label_ar": "حجب المجسمات الصغيرة",
+    "choices": [
+      "default",
+      "0",
+      "0.5",
+      "1",
+      "2",
+      "4"
+    ],
+    "env": ""
+  },
+  {
+    "key": "max_tex_upgrades_per_frame",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture upgrades a frame",
+    "label_ar": "Texture upgrades a frame",
+    "choices": [
+      "default",
+      "1",
+      "2",
+      "5",
+      "10",
+      "20",
+      "40"
+    ],
+    "env": ""
+  },
+  {
+    "key": "texture_streaming_quality",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture streaming quality",
+    "label_ar": "جودة بث الكساءات",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "lens_flares_screen_res_div_exponent",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Lens flare resolution shift",
+    "label_ar": "دقة توهج العدسة",
+    "choices": [
+      "default",
+      "0",
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "env": ""
+  },
+  {
+    "key": "ped_max_texture_quality",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "People texture limit",
+    "label_ar": "People texture limit",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "ped_prop_max_texture_quality",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "People props texture limit",
+    "label_ar": "People props texture limit",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "pom_quality",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Parallax occlusion quality",
+    "label_ar": "التجسيم العميق للأسطح (POM)",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "rt_directional_shadows",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Ray-traced sun shadows",
+    "label_ar": "تتبع الأشعة: ظلال الشمس",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "rt_local_shadows",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Ray-traced local shadows",
+    "label_ar": "تتبع الأشعة: الظلال المحلية",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "rt_lod_light_shadows",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Ray-traced distant lights",
+    "label_ar": "تتبع الأشعة: الأضواء البعيدة",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": ""
+  },
+  {
+    "key": "rt_dynamic_shadows",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Ray-traced moving shadows",
+    "label_ar": "تتبع الأشعة: الظلال المتحركة",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": ""
+  },
+  {
+    "key": "shadow_alpha_shadow_quality",
+    "target": "ini",
+    "cat": "shadows_water",
+    "label_en": "See-through shadow quality",
+    "label_ar": "ظلال الأسطح الشفافة",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "shadow_alpha_tinted_shadows",
+    "target": "ini",
+    "cat": "shadows_water",
+    "label_en": "Tinted see-through shadows",
+    "label_ar": "تلوين ظلال الأسطح الشفافة",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": ""
+  },
+  {
+    "key": "shadow_grass_shadows",
+    "target": "ini",
+    "cat": "shadows_water",
+    "label_en": "Grass shadows",
+    "label_ar": "ظلال العشب",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "shadow_long_shadows",
+    "target": "ini",
+    "cat": "shadows_water",
+    "label_en": "Long shadows",
+    "label_ar": "الظلال الطويلة",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": ""
+  },
+  {
+    "key": "shadow_particle_shadows",
+    "target": "ini",
+    "cat": "shadows_water",
+    "label_en": "Particle shadows",
+    "label_ar": "ظلال الجسيمات",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": ""
+  },
+  {
+    "key": "shadow_soft_shadows",
+    "target": "ini",
+    "cat": "shadows_water",
+    "label_en": "Soft shadows",
+    "label_ar": "نعومة الظلال",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "sharpen_intensity",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Sharpening strength (adv.)",
+    "label_ar": "شدة الحدة المتقدمة",
+    "choices": [
+      "default",
+      "0",
+      "0.25",
+      "0.5",
+      "0.75",
+      "1",
+      "1.25",
+      "1.5",
+      "2"
+    ],
+    "env": ""
+  },
+  {
+    "key": "ssro_sample_count",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Screen-space samples",
+    "label_ar": "عينات انعكاس الفضاء الشاشي",
+    "choices": [
+      "default",
+      "1",
+      "2",
+      "4",
+      "8"
+    ],
+    "env": ""
+  },
+  {
+    "key": "transfer_queues_enabled",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Transfer queues",
+    "label_ar": "طوابير النقل (Transfer Queues)",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": ""
+  },
+  {
+    "key": "tree_quality",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Tree quality",
+    "label_ar": "جودة الأشجار",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "tree_tessellation_enabled",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Tree tessellation",
+    "label_ar": "تقسيم مضلعات الأشجار",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": ""
+  },
+  {
+    "key": "imposter_quality",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Imposter quality",
+    "label_ar": "جودة المجسمات البعيدة (Imposters)",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "vehicle_lod_bias",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Vehicle detail bias",
+    "label_ar": "انحياز تفاصيل المركبات",
+    "choices": [
+      "default",
+      "-1",
+      "-0.5",
+      "0",
+      "0.5",
+      "1"
+    ],
+    "env": ""
+  },
+  {
+    "key": "vehicle_max_texture_quality",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Vehicle texture limit",
+    "label_ar": "أقصى جودة كساء للمركبات",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "vehicle_hd_count",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "High-detail vehicles",
+    "label_ar": "عدد المركبات عالية التفاصيل",
+    "choices": [
+      "default",
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "6",
+      "8"
+    ],
+    "env": ""
+  },
+  {
+    "key": "volumetrics_lighting_quality",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Volumetric lighting quality",
+    "label_ar": "جودة الإضاءة الحجمية",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "volumetrics_raymarch_resolution_unclamped",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Volumetric full resolution",
+    "label_ar": "إضاءة حجمية بدقة كاملة",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": ""
+  },
+  {
+    "key": "water_lighting_quality",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Water lighting quality",
+    "label_ar": "جودة إضاءة المياه",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "water_reflection_res_x",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Water reflection width",
+    "label_ar": "عرض انعكاس المياه",
+    "choices": [
+      "default",
+      "256",
+      "512",
+      "1024",
+      "2048"
+    ],
+    "env": ""
+  },
+  {
+    "key": "water_reflection_res_y",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Water reflection height",
+    "label_ar": "ارتفاع انعكاس المياه",
+    "choices": [
+      "default",
+      "128",
+      "256",
+      "512",
+      "1024"
+    ],
+    "env": ""
+  },
+  {
+    "key": "water_reflection_ssr",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Water screen-space reflection",
+    "label_ar": "انعكاس الشاشة على المياه (SSR)",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": ""
+  },
+  {
+    "key": "water_simulation_quality",
+    "target": "ini",
+    "cat": "shadows_water",
+    "label_en": "Water simulation quality",
+    "label_ar": "جودة محاكاة المياه",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "water_surface_wave_sim_quality",
+    "target": "ini",
+    "cat": "shadows_water",
+    "label_en": "Water wave simulation",
+    "label_ar": "محاكاة أمواج المياه",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "water_tessellation_quality",
+    "target": "ini",
+    "cat": "shadows_water",
+    "label_en": "Water tessellation",
+    "label_ar": "تقسيم مضلعات المياه",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "weapon_max_texture_quality",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Weapon texture limit",
+    "label_ar": "أقصى جودة كساء للأسلحة",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "world_height_shadow_quality",
+    "target": "ini",
+    "cat": "shadows_water",
+    "label_en": "Height-map shadow quality",
+    "label_ar": "جودة ظلال التضاريس",
+    "choices": [
+      "default",
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "env": ""
+  },
+  {
+    "key": "map_msaa",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Map multisampling",
+    "label_ar": "تنعيم حواف الخريطة (MSAA)",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": ""
+  },
+  {
+    "key": "vrs_enabled",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Variable-rate shading",
+    "label_ar": "التظليل متغير المعدل (VRS)",
+    "choices": [
+      "default",
+      "off",
+      "on"
+    ],
+    "env": ""
+  },
+  {
+    "key": "timecycle_quality",
+    "target": "ini",
+    "cat": "lighting",
+    "label_en": "Time-of-day quality",
+    "label_ar": "جودة دورة الوقت والطقس",
+    "choices": [
+      "default",
+      "low",
+      "medium",
+      "high",
+      "ultra"
+    ],
+    "env": ""
+  },
+  {
+    "key": "manual_mip_bias",
+    "target": "ini",
+    "cat": "world",
+    "label_en": "Texture level bias",
+    "label_ar": "انحياز حدة الكساءات (Mip Bias)",
+    "choices": [
+      "default",
+      "-2",
+      "-1",
+      "-0.5",
+      "0",
+      "0.5",
+      "1"
+    ],
+    "env": ""
+  }
+]
